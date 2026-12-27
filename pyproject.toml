@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "project-forge-cli"
-version = "3.1.1"
+version = "3.1.2"
 description = "100% free, offline deterministic verifier, auto-fixer, blast-radius engine & local MCP server (bundled Ruff, 3.97M OSV CVEs, full git-history secrets, AI/IaC firewall, CycloneDX 1.5 SBOM)"
 readme = "README.md"
 requires-python = ">=3.11"

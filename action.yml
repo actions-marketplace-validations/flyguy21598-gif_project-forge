@@ -1,5 +1,5 @@
-name: "PROJECT FORGE — Deterministic PR Verifier, Security & Auto-Fix"
-description: "Zero-noise deterministic verifier for GitHub PRs & AI-generated code: broken imports, leaked secrets, deleted tests, CI escalations, 200k+ OSV CVEs, and SARIF 2.1.0."
+name: "PROJECT FORGE — PR Verifier & Security"
+description: "Free offline PR verifier: Ruff auto-fix, 3.97M OSV CVEs, git-history secrets, AI/IaC checks & SARIF 2.1.0."
 branding:
   icon: "shield"
   color: "blue"
