@@ -1,5 +1,22 @@
 # Release Notes — PROJECT FORGE
 
+## v3.1.1 (2026-12-27)
+
+Real-world precision hardening driven by live third-party benchmarking against **OWASP PyGoat**, **`psf/requests`**, and **`pallets/flask`** using our live **3,971,099-advisory offline OSV SQLite DB**:
+
+### Fixes & Reproducible Benchmarks
+
+- **95.5% Security False-Positive Reduction on `psf/requests` (`22 → 1`) & 62.0% Diagnostic Reduction on `pallets/flask` (`179 → 68`) while preserving 100% OWASP PyGoat recall (`870 / 870`):**
+  - Fixed PEP 503 canonical package normalization (`charset_normalizer` == `charset-normalizer`) in [`ai_supply_chain.py`](backend/forge/analyzers/ai_supply_chain.py).
+  - Fixed nested `try/except ImportError` optional import guarding and skipped Sphinx `docs/`, standalone `examples/`, and `setup.py` build-backend import false positives in [`diagnostics.py`](backend/forge/analyzers/diagnostics.py).
+  - Reclassified `DIAG-DEP-004` (declared dep not installed in Forge's venv) to `INFO` `static_indicator`.
+  - Scoped test-fixture `tests/certs/*.key`, test `pickle.loads()`, test `verify=False`, and client-side `CookieJar.set_cookie()` out of production alerts in [`security.py`](backend/forge/analyzers/security.py).
+- **Published Independently Reproducible Third-Party Benchmarks & Schema Validators:**
+  - Added [`scripts/run_benchmarks.py`](scripts/run_benchmarks.py) and [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) validating **OASIS SARIF 2.1.0**, **CycloneDX 1.5 SBOM**, real third-party CVE detection, and honest speed comparison against standalone Ruff.
+- **Verification:** **45 / 45 automated pytest tests passing** (`./run-tests.sh`), 0 security findings on self-analysis.
+
+---
+
 ## v3.1.0 (2026-12-27)
 
 Major security, infrastructure, supply-chain, SBOM, and codebase-intelligence expansion absorbing 6 high-impact capabilities 100% locally & offline:

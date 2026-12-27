@@ -10,7 +10,7 @@
 ![Offline CVEs](https://img.shields.io/badge/Offline%20OSV%20DB-3.97M%20Advisories-2E7D32.svg)
 ![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20%2B%20CycloneDX%201.5%20SBOM-1F6FEB.svg)
 
-**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.1.0 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.0)** · **[Offline OSV CVE DB (3.97M)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
+**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.1.1 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.1)** · **[Third-Party Benchmarks](docs/BENCHMARKS.md)** · **[Offline OSV CVE DB (3.97M)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
 
 ![PROJECT FORGE v3.1 Terminal Verification & Auto-Fix Demo](docs/assets/terminal-demo.svg)
 

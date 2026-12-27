@@ -513,9 +513,11 @@ def _check_python_ast_diagnostics(
                         if isinstance(sub, (ast.Import, ast.ImportFrom)):
                             guarded_import_lines.add(sub.lineno)
             elif isinstance(node, ast.Try):
-                for sub in node.body:
-                    if isinstance(sub, (ast.Import, ast.ImportFrom)):
-                        guarded_import_lines.add(sub.lineno)
+                for section in (node.body, node.handlers, node.orelse):
+                    for stmt in section:
+                        for sub in ast.walk(stmt):
+                            if isinstance(sub, (ast.Import, ast.ImportFrom)):
+                                guarded_import_lines.add(sub.lineno)
 
         # 1. Import checks (broken imports, undeclared deps, unused imports)
         for node in ast.walk(tree):
@@ -876,6 +878,13 @@ def _check_import_resolution(
 ) -> None:
     if top_mod in stdlib_names:
         return
+    norm_fp = file_path.replace("\\", "/").lower()
+    if norm_fp.startswith(("docs/", "doc/", "examples/", "example/")) or "/docs/" in norm_fp or "/examples/" in norm_fp:
+        return
+    if Path(norm_fp).name == "setup.py" and top_mod in {
+        "setuptools", "distutils", "pkg_resources", "Cython", "hatchling", "flit_core", "poetry", "skbuild"
+    }:
+        return
     if top_mod in local_tops or full_mod in local_dotted:
         # Check if a local submodule import targets a non-existent submodule
         if top_mod in local_tops and "." in full_mod and full_mod not in local_dotted:
@@ -967,8 +976,8 @@ def _check_import_resolution(
                 ),
                 rule_id="DIAG-DEP-004",
                 category="dependency",
-                severity=Severity.MEDIUM,
-                evidence_status="confirmed",
+                severity=Severity.INFO,
+                evidence_status="static_indicator",
                 file_path=file_path,
                 line_number=lineno,
                 title=f"Declared dependency `{top_mod}` is not installed in active environment",

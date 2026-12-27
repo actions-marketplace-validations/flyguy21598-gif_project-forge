@@ -292,13 +292,23 @@ def run_ai_and_supply_chain_firewall(
                 )
 
     # 2. Offline Typosquatting / AI Slopsquatting detection against popular PyPI & npm packages
+    norm_pypi_pool = {re.sub(r"[-_.]+", "-", p.lower()) for p in POPULAR_PYPI_PACKAGES}
+    norm_legit_pypi = {re.sub(r"[-_.]+", "-", p.lower()) for p in KNOWN_LEGIT_PACKAGES}
     for dep in inventory.dependencies:
         eco = dep.ecosystem.lower()
-        name = dep.name.lower().strip()
-        if len(name) < 4 or name in KNOWN_LEGIT_PACKAGES:
+        raw_name = dep.name.lower().strip()
+        name = re.sub(r"[-_.]+", "-", raw_name) if eco == "python" else raw_name
+        if len(name) < 4:
             continue
-        pool = POPULAR_PYPI_PACKAGES if eco == "python" else (POPULAR_NPM_PACKAGES if eco == "npm" else set())
-        if not pool or name in pool:
+        if eco == "python":
+            if name in norm_legit_pypi or name in norm_pypi_pool:
+                continue
+            pool = norm_pypi_pool
+        elif eco == "npm":
+            if name in KNOWN_LEGIT_PACKAGES or name in POPULAR_NPM_PACKAGES:
+                continue
+            pool = POPULAR_NPM_PACKAGES
+        else:
             continue
         for popular in sorted(pool):
             if len(popular) < 5:

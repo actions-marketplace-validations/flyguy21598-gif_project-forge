@@ -516,6 +516,10 @@ def _check_text_patterns(
         return findings
 
     is_doc = file_path.lower().endswith((".md", ".rst", ".txt", ".svg"))
+    norm_fp = file_path.replace("\\", "/").lower()
+    is_test_cert_fixture = any(
+        seg in norm_fp for seg in ("tests/certs/", "test/certs/", "tests/fixtures/", "testdata/")
+    )
 
     for lineno, line in enumerate(lines, start=1):
         stripped = line.strip()
@@ -524,6 +528,8 @@ def _check_text_patterns(
 
         # 1. Exposed API keys / tokens
         for label, cwe, pattern, sev in API_KEY_PATTERNS:
+            if label == "Private Key Material Header" and is_test_cert_fixture:
+                continue
             m = pattern.search(line)
             if m:
                 token = m.group(1) if m.lastindex else m.group(0)
@@ -608,7 +614,7 @@ def _check_text_patterns(
                 )
             )
 
-        if not is_doc and re.search(
+        if not is_doc and not is_test and re.search(
             r"""verify\s*=\s*False|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]?0|InsecureSkipVerify\s*:\s*true""",
             line,
         ):
@@ -837,7 +843,7 @@ def _check_python_ast_security(
                 )
 
         # 4. Unsafe deserialization: pickle.load/loads, yaml.load without SafeLoader
-        if call_name in {"pickle.load", "pickle.loads", "marshal.loads"}:
+        if not is_test and call_name in {"pickle.load", "pickle.loads", "marshal.loads"}:
             findings.append(
                 SecurityFinding(
                     finding_id=_make_sec_id("SEC-INJ-003", file_path, lineno, call_name),
@@ -1017,8 +1023,13 @@ def _check_python_ast_security(
                     )
                 )
 
-        # 7. Web security: insecure cookie flags
-        if call_name.endswith(".set_cookie"):
+        # 7. Web security: insecure cookie flags (skip tests and client-side CookieJar.set_cookie(cookie))
+        if (
+            not is_test
+            and call_name.endswith(".set_cookie")
+            and not call_name.lower().startswith(("jar.", "cookiejar.", "cookies.", "self."))
+            and (len(node.args) >= 2 or bool(node.keywords))
+        ):
             kw_map: dict[str, Any] = {
                 kw.arg: (kw.value.value if isinstance(kw.value, ast.Constant) else None)
                 for kw in node.keywords

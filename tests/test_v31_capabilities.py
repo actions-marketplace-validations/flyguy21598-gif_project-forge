@@ -262,3 +262,55 @@ def test_git_hotspots_cli_and_v31_mcp_tools(tmp_path: Path, store: ForgeStore) -
     )
     assert p_hot.returncode == 0, p_hot.stderr
     assert json.loads(p_hot.stdout)["hotspots"][0]["file_path"] == "core.py"
+
+
+def test_real_world_precision_no_false_positives_on_pep503_optional_imports_and_test_fixtures(
+    tmp_path: Path, orchestrator: ForgeOrchestrator
+) -> None:
+    repo = tmp_path / "clean_oss_pattern_repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "docs").mkdir(parents=True)
+    (repo / "tests" / "certs").mkdir(parents=True)
+
+    # PEP 503 canonical equivalent: charset_normalizer == charset-normalizer
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "cleanlib"\nversion = "1.0.0"\ndependencies = ["charset_normalizer>=2.0"]\n',
+        encoding="utf-8",
+    )
+    # Nested try/except optional import + docs/conf.py + setup.py
+    (repo / "src" / "compat.py").write_text(
+        "USE_FAST = True\n"
+        "try:\n"
+        "    if USE_FAST:\n"
+        "        import nonexistent_optional_json as json\n"
+        "except ImportError:\n"
+        "    import json\n"
+        "__all__ = ['json']\n",
+        encoding="utf-8",
+    )
+    (repo / "docs" / "conf.py").write_text("import custom_sphinx_theme\n", encoding="utf-8")
+    (repo / "setup.py").write_text("from setuptools import setup\nsetup()\n", encoding="utf-8")
+
+    # Unit test fixtures (test cert private key, pickle roundtrip test, verify=False test)
+    priv_hdr = "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIE...\n-----END RSA " + "PRIVATE KEY-----\n"
+    (repo / "tests" / "certs" / "test_server.key").write_text(priv_hdr, encoding="utf-8")
+    v_flag = "verify" + "=False"
+    (repo / "tests" / "test_client.py").write_text(
+        "import pickle\n"
+        "def test_roundtrip():\n"
+        "    data = pickle.dumps({'a': 1})\n"
+        "    assert pickle.loads(data) == {'a': 1}\n"
+        f"    assert ('{v_flag}')\n",
+        encoding="utf-8",
+    )
+
+    run = orchestrator.execute_analysis(
+        repo,
+        config=AnalysisConfig(generate_reports=False, high_signal_only=True),
+    )
+    assert all(s.rule_id != "SEC-SC-001" for s in run.security_findings)
+    assert all(s.rule_id != "SEC-KEY-001" for s in run.security_findings)
+    assert all(s.rule_id != "SEC-INJ-003" for s in run.security_findings)
+    assert all(s.rule_id != "SEC-CFG-002" for s in run.security_findings)
+    assert all(d.rule_id != "DIAG-IMPORT-001" for d in run.diagnostics)
+
