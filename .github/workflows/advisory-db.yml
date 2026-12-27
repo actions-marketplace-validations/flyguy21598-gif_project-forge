@@ -50,18 +50,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TOTAL=$(python3 -c 'import json; print(f"{json.load(open(\"dist/advisory-db-manifest.json\"))[\"total_advisories\"]:,}")')
-          NOTES="Automated weekly offline vulnerability database built from 100% free open-source [OSV.dev](https://osv.dev/) (CC-BY-4.0) bulk feeds.
+          TOTAL=$(python3 - <<'PY'
+          import json
+          with open("dist/advisory-db-manifest.json", encoding="utf-8") as f:
+              print(f"{json.load(f)['total_advisories']:,}")
+          PY
+          )
+          cat > dist/advisory-notes.md <<EOF
+          Automated weekly offline vulnerability database built from 100% free open-source [OSV.dev](https://osv.dev/) (CC-BY-4.0) bulk feeds across 16 ecosystems.
 
           - **Total Indexed Advisories:** ${TOTAL}
           - **Install Locally (1-Command Offline Sync):** \`forge advisories sync --prebuilt\`
-          - **Zero Cloud During Scans:** Once synced, all lookups run locally in SQLite in <5ms."
+          - **Zero Cloud During Scans:** Once synced, all lookups run locally in SQLite in <5ms.
+          EOF
 
           if gh release view advisory-db >/dev/null 2>&1; then
-            gh release edit advisory-db --title "Offline OSV Advisory DB (${TOTAL} Advisories)" --notes "$NOTES"
+            gh release edit advisory-db --title "Offline OSV Advisory DB (${TOTAL} Advisories)" --notes-file dist/advisory-notes.md
             gh release upload advisory-db dist/forge-advisories.sqlite.gz dist/advisory-db-manifest.json --clobber
           else
             gh release create advisory-db dist/forge-advisories.sqlite.gz dist/advisory-db-manifest.json \
               --title "Offline OSV Advisory DB (${TOTAL} Advisories)" \
-              --notes "$NOTES"
+              --notes-file dist/advisory-notes.md
           fi

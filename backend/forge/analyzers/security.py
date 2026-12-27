@@ -400,18 +400,30 @@ def parse_osv_json_payload(raw_data: dict[str, Any] | list[Any]) -> list[Advisor
                 continue
             pkg = aff.get("package", {}) or {}
             eco_raw = str(pkg.get("ecosystem", "")).strip().lower()
-            eco = OSV_ECOSYSTEM_MAP.get(eco_raw)
+            base_eco = eco_raw.split(":", 1)[0].strip()
+            eco = OSV_ECOSYSTEM_MAP.get(eco_raw) or OSV_ECOSYSTEM_MAP.get(base_eco) or base_eco
             pkg_name = str(pkg.get("name", "")).strip().lower()
             if not eco or not pkg_name:
                 continue
 
             fixed_versions: list[str] = []
+            has_unpatched_range = False
             for rng in aff.get("ranges", []) or []:
                 for ev in (rng.get("events", []) or []):
-                    if isinstance(ev, dict) and ev.get("fixed"):
+                    if not isinstance(ev, dict):
+                        continue
+                    if ev.get("fixed"):
                         fixed_versions.append(str(ev["fixed"]).strip())
+                    elif ev.get("last_affected"):
+                        fixed_versions.append(str(ev["last_affected"]).strip())
+                    elif ev.get("introduced") == "0":
+                        has_unpatched_range = True
             if not fixed_versions:
-                continue
+                if has_unpatched_range or aff.get("versions"):
+                    # Malicious or unpatched advisory affecting all versions up to infinity
+                    fixed_versions.append("999999.0.0")
+                else:
+                    continue
 
             # Choose highest fixed version if multiple branches exist
             best_fixed = fixed_versions[-1]
