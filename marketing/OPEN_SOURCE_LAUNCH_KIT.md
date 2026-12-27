@@ -1,108 +1,101 @@
-# PROJECT FORGE — Free Open-Source Launch & Community Kit
+# PROJECT FORGE v3.1 — Ready-to-Paste Community Launch Kit
 
-> **Distribution Principle:** 100% free, MIT-licensed, local-first, zero monetization, zero paywalls, zero paid API keys. All claims below are grounded directly in actual measured results from `evidence/`.
-
----
-
-## 1. GitHub Repository Metadata (Organic Discovery)
-
-- **Suggested Repo Name:** `project-forge`
-- **Short Description (<= 160 chars):**
-  `Free, local-first repo intelligence, Python AST diagnostics, static security checks, consent-gated test runner, and reproducible reports (FastAPI + React + SQLite).`
-- **GitHub Topics / Tags:**
-  `open-source`, `local-first`, `static-analysis`, `developer-tools`, `python`, `fastapi`, `react`, `typescript`, `sqlite`, `pytest`, `code-quality`, `security-scanner`, `reproducibility`
-- **Screenshots ready to attach in README / Release / Posts:**
-  - `evidence/screenshot_overview.png`
-  - `evidence/screenshot_diagnostics.png`
-  - `evidence/screenshot_testlab.png`
-  - `evidence/screenshot_history_compare.png`
+> **Honesty Principle:** 100% free, MIT-licensed, completely offline, zero cloud accounts, zero telemetry. Every benchmark number below comes directly from running [`scripts/run_benchmarks.py`](../scripts/run_benchmarks.py) against external third-party repositories (**OWASP PyGoat**, **`psf/requests`**, **`pallets/flask`**) — documented transparently in [`docs/BENCHMARKS.md`](../docs/BENCHMARKS.md).
 
 ---
 
-## 2. Hacker News — "Show HN" Post
+## 1. Hacker News — "Show HN" (Highest Single-Post Traffic Spike)
+
+- **Submit URL:** `https://github.com/flyguy21598-gif/project-forge`
+- **Title:**
+  `Show HN: Project Forge – Offline verifier, auto-fixer, 3.97M OSV CVEs & local MCP (MIT)`
+
+**First comment to paste immediately after submitting:**
+> Hi HN, I built Project Forge as a 100% free, MIT-licensed, completely offline alternative to gluing 6 linters together or uploading private source code to paid SaaS scanners.
+>
+> **What it combines in one local tool (CLI, GitHub PR Action, 7-tool local MCP server, optional web UI):**
+> - **Bundled Ruff (800+ rules) + AST-verified auto-fix + proof (`forge check --fix --changed-only`):** Runs bundled MIT `ruff` plus Python/JS/TS/Go/Rust static checks, auto-fixes bare `except:`, unsafe `yaml.load()`, `verify=False`, unused imports, and leftover `debugger;`, then automatically re-runs and diffs before/after to prove zero regressions.
+> - **3.97M offline OSV CVEs (`<5ms` local SQLite lookups):** A weekly GitHub Action compiles 16 free OSV.dev feeds into a compressed SQLite DB (`forge advisories sync --prebuilt`). Zero network calls during scans.
+> - **Full `git log` history secret scanning (`--git-history`):** Scans every historical commit (not just HEAD) with 22+ redacted provider token patterns + Shannon entropy checks.
+> - **Modern AI-repo & IaC guardrails:** Scans `.cursorrules`, `CLAUDE.md`, `AGENTS.md`, `.claude/` hooks, and `.mcp.json` for prompt-injection / unpinned `npx -y` servers, catches Trojan Source hidden BiDi Unicode (`CVE-2021-42574`), offline Damerau-Levenshtein typosquatting, deleted/skipped tests in PR diffs, GitHub Actions CI escalations, plus Dockerfile/Compose/K8s/Terraform hardening.
+> - **Blast-radius graph (`forge impact`), git churn hotspots (`forge hotspots`), CycloneDX 1.5 SBOM, SARIF 2.1.0, and local stdio MCP (`forge mcp`)** for Claude Code, Cursor, and Codex.
+>
+> **Independent third-party benchmarks (not self-written fixtures — reproducible via `python3 scripts/run_benchmarks.py`):**
+> - **OWASP PyGoat** (463 files): caught **870 security findings** (763 real OSV CVEs, 25 root Dockerfiles, 29 `DEBUG=True`, 19 hardcoded creds, 3 `docker.sock` mounts, injections) in 6.1s. Valid OASIS SARIF 2.1.0 + CycloneDX 1.5 SBOM.
+> - **`psf/requests`** (128 files): after benchmarking exposed 4 real false-positive bugs (PEP 503 `charset_normalizer`, nested `try/except ImportError`, test certs/pickle), `v3.1.1` cut security FPs **95.5% (`22 → 1`)** while keeping 100% OWASP PyGoat recall.
+> - **`pallets/flask`** (236 files): caught **18 real 2023–2026 CVEs** offline inside `examples/celery/requirements.txt` (`CVE-2025-47278`, `CVE-2026-27205`, `CVE-2024-56201`, etc.).
+>
+> **Honest trade-offs:** Standalone Ruff runs in ~20ms vs Forge's ~6s full multi-engine pass (use `--changed-only` for fast PR loops); and single-file AST analysis does not replace full cross-file taint engines like CodeQL or Semgrep Pro.
+>
+> Repo & reproducible benchmarks: https://github.com/flyguy21598-gif/project-forge
+> Live CI-generated offline HTML report & CycloneDX SBOM: https://flyguy21598-gif.github.io/project-forge/
+>
+> Happy to hear brutal critiques or edge cases that break it!
+
+---
+
+## 2. Reddit — `r/Python`
 
 **Title:**
-`Show HN: Project Forge – Local-first code diagnostics, test lab, and reproducible reports (MIT)`
-
-**Body (first comment after posting the GitHub URL):**
-> Hi HN, I built Project Forge as a 100% free, MIT-licensed local engineering workbench that runs completely offline without paid APIs, AI subscriptions, or cloud services.
->
-> **What it does locally (FastAPI + SQLite + React/TypeScript + CLI):**
-> - **Repository intelligence:** language/framework breakdown, dependency manifests, entry points, missing docs, unreferenced files, sliding-window code duplication, and a deterministic SHA-256 project fingerprint.
-> - **Evidence-based diagnostics:** Python AST + JSON/JSONC/TOML/YAML/INI checks (syntax errors, broken local/third-party imports, undeclared/conflicting deps, mutable defaults, dead code, complexity, perf patterns). Every finding includes file:line, severity, evidence status (`confirmed` vs `static_indicator`), reproduction steps, suggested fix, and verification method.
-> - **Consent-gated test lab:** static test discovery first; never executes target repo code unless you explicitly confirm. Runs pytest in an isolated subprocess with timeouts, categorizes failures (`assertion_failure`, `import_error`, `type_or_value_error`, `timeout`), and lets you re-run only failed tests.
-> - **Static security inspection:** redacted secrets/keys, unsafe configs, offline CVE version matching, SQL/eval/subprocess/path-traversal indicators — explicitly labeled as static indicators/config defects (not a pentest).
-> - **Reproducibility & verification:** every run persists in SQLite with tool versions, config snapshot, 7 generated Markdown reports with SHA-256 checksums, JSON/CSV exports, and run-to-run diffs that verify which findings were actually resolved after you edit code.
->
-> **Honest limitations:** Deep AST diagnostics are currently Python-focused (JS/TS/Go get inventory, config, duplication, XSS/text security, and test execution); offline CVE checks use a small curated local table rather than live NVD queries; subprocess test runs use timeouts rather than container sandboxing.
->
-> One-command local startup: `./start.sh`. Feedback and PRs welcome!
-
----
-
-## 3. Reddit Posts (Zero-Promotion, Community-First)
-
-### r/Python
-**Title:** `I built a free, local-first Python AST diagnostics, static security, and pytest verification workbench (FastAPI + SQLite + React, MIT)`
+`I built a free, offline verifier & auto-fixer for Python/PRs/AI agents: bundled Ruff + 3.97M offline OSV CVEs + full git-log secrets + CycloneDX SBOM + local MCP (MIT)`
 
 **Body:**
-> I wanted a single local tool that runs offline (no cloud, no paid APIs) to inspect a repo, find real issues with concrete evidence, safely run pytest, generate Markdown/JSON/CSV reports, and verify whether fixes actually resolved findings across runs.
+> I wanted a single local-first, MIT-licensed tool that runs completely offline (no accounts, no cloud uploads, no LLM hallucinations) for daily terminal checks, GitHub PR gates, and AI coding agents (Claude Code / Cursor / Codex via MCP).
 >
-> **Highlights:**
-> - Python AST checks for syntax errors, broken relative/third-party imports, undeclared/unpinned/conflicting dependencies, mutable defaults, unreachable code, cyclomatic complexity, bare `except:`, and loop bottlenecks
-> - Static security checks with redacted secret evidence + offline CVE checks
-> - Consent-gated `pytest` runner (isolated `--rootdir`, timeout enforcement, failure categorization, re-run failed tests only)
-> - SQLite run history + run-to-run diff showing resolved vs persisting vs newly introduced findings
-> - Includes an independent `validation_fixture/` repo with planted defects and a 25-test pytest suite (`./run-tests.sh`)
+> **What it does (`forge check`, `forge impact`, `forge hotspots`, `forge mcp`):**
+> - Bundles MIT `ruff` (800+ rules + `--fix`) alongside Python/TS/JS/Go/Rust static checks and AST-verified security auto-fixes (`yaml.load` → `yaml.safe_load`, `verify=False` → `verify=True`, bare `except:` → `except Exception:`) with automatic before/after regression proof.
+> - Syncs **3,971,099 free OSV.dev advisories** across 16 ecosystems into local SQLite (`forge advisories sync --prebuilt`) for `<5ms` offline CVE lookups.
+> - Scans **full `git log` history** for deleted secrets, detects **PR test tampering** (deleted test files, newly added `@pytest.mark.skip`, removed assertions), audits **GitHub Actions workflows**, **Dockerfiles/Compose/K8s/Terraform**, and **AI config files** (`.cursorrules`, `CLAUDE.md`, `.mcp.json`, Trojan Source hidden Unicode, PEP 503-aware typosquatting).
+> - Exports valid **OASIS SARIF 2.1.0**, **CycloneDX 1.5 JSON SBOM**, standalone offline `report.html`, and computes static **blast-radius import graphs** (`forge impact`) to tell you which test files to run for an edit.
 >
-> Repo (MIT, completely free): `https://github.com/flyguy21598-gif/project-forge`
-> Would appreciate feedback on the AST rules or ideas for additional checks.
+> **Real third-party benchmarks (reproducible via `python3 scripts/run_benchmarks.py`):**
+> - **OWASP PyGoat:** 870 security findings caught in 6.1s (763 real OSV CVEs + 107 code/IaC/secret flaws).
+> - **`pallets/flask`:** Caught 18 real 2023–2026 CVEs offline in `examples/celery/requirements.txt`.
+> - **`psf/requests`:** Benchmarking exposed 4 real false-positive bugs (PEP 503 `charset_normalizer`, nested `try/except ImportError`, test fixtures) — fixing them dropped security FPs **95.5% (`22 → 1`)** without losing a single OWASP PyGoat detection.
+>
+> **Links:**
+> - GitHub (MIT): https://github.com/flyguy21598-gif/project-forge
+> - Third-Party Benchmarks: https://github.com/flyguy21598-gif/project-forge/blob/main/docs/BENCHMARKS.md
+> - Honest Competitor Comparison: https://github.com/flyguy21598-gif/project-forge/blob/main/docs/COMPARISON.md
+>
+> Feedback and edge-case bug reports welcome!
 
-### r/selfhosted & r/opensource
-**Title:** `Project Forge (MIT): Self-hosted, 100% local software engineering analysis, test lab, and reporting dashboard`
+---
+
+## 3. Reddit — `r/selfhosted` & `r/opensource`
+
+**Title:**
+`Project Forge v3.1 (MIT): 100% offline code/security verifier, 3.97M local OSV CVE DB, full git-history secret scanner, IaC hardening, CycloneDX SBOM & optional web dashboard`
 
 **Body:**
-> Sharing a free, MIT-licensed local-first tool I built for inspecting software repositories without sending source code to any cloud service or paid API.
+> Sharing **Project Forge**—a 100% free, MIT-licensed, completely offline engineering verification tool you can run in Docker (`ghcr.io/flyguy21598-gif/project-forge:latest`), locally in your terminal, in GitHub Actions, or over stdio MCP for AI coding agents.
 >
-> - Single-command startup (`./start.sh`) serving a React/TypeScript UI + FastAPI backend + local SQLite DB (`.forge_data/forge.db`)
-> - Full CLI (`forge inspect`, `forge reproduce`, `forge compare`, `forge export`)
-> - Generates 7 Markdown reports + JSON/CSV exports with SHA-256 checksums
-> - Runs repository tests only after explicit user confirmation inside a timeout-enforced subprocess
-> - Transparent, user-adjustable time-savings baseline comparing actual wall-clock run time (~2–3 seconds) against manual audit baselines
+> Zero cloud accounts, zero telemetry, zero paid API keys, and zero source code leaves your machine:
+> - **3.97M offline OSV CVEs** synced once into local SQLite (`<5ms` lookups afterward)
+> - **Full `git log` secret scanning** (catches keys committed & deleted months ago) + **Dockerfile / Compose / K8s / Terraform hardening**
+> - **AI-repo firewall** (Trojan Source hidden Unicode, `.cursorrules` / `CLAUDE.md` / `.mcp.json` poisoning, offline typosquatting)
+> - **Bundled Ruff + AST-verified `--fix`** with automatic before/after proof
+> - **Outputs:** Standalone single-file offline `report.html`, **CycloneDX 1.5 SBOM**, **OASIS SARIF 2.1.0**, 7 Markdown docs, plus an optional FastAPI + React + SQLite dashboard
+> - Benchmarked transparently against **OWASP PyGoat**, **`psf/requests`**, and **`pallets/flask`** (`docs/BENCHMARKS.md`)
 >
-> Source & docs: `https://github.com/flyguy21598-gif/project-forge`
+> Repo: https://github.com/flyguy21598-gif/project-forge
+> Live CI-generated showcase & sample offline HTML report: https://flyguy21598-gif.github.io/project-forge/
 
 ---
 
-## 4. Dev.to / Hashnode Technical Article Outline
+## 4. PyPI One-Time Setup (Trusted Publishing — Zero API Tokens!)
 
-**Title:** `Building a Local-First Code Diagnostics & Reproducible Reporting Workbench with Python AST, FastAPI, and SQLite`
-
-1. **The Problem:** Why developer audits scatter across 6 ad-hoc commands with no reproducible history or fix-verification diff.
-2. **Design Constraints:** 100% offline, MIT-licensed, zero paid APIs, evidence-backed findings only, never execute untrusted repo code without consent.
-3. **Architecture Walkthrough:** Module A–G backend pipeline + SQLite WAL persistence + React/TS dashboard.
-4. **Real Bugs Found by Testing Against Itself:** How running Project Forge on its own codebase caught JSONC `tsconfig` false positives, pytest nested-`rootdir` leakage, and failure-categorization precedence bugs.
-5. **Try It Locally:** `./start.sh` and `./run-tests.sh` + link to GitHub repo.
-
----
-
-## 5. Short Social Posts (Bluesky / Mastodon / X / LinkedIn)
-
-**Short version:**
-> Released Project Forge v1.0 (MIT, 100% free & local-first): inspect local repos, run Python AST diagnostics + static security checks, safely execute & categorize pytest runs behind a consent gate, export 7 Markdown reports + JSON/CSV, and diff runs in SQLite to prove fixes worked.
->
-> No cloud. No paid APIs. `./start.sh`
-> `https://github.com/flyguy21598-gif/project-forge`
-
----
-
-## 6. High-Leverage Free Open-Source Directories (Zero Cost)
-
-Once pushed to a public GitHub repo, submit a clean PR / listing to:
-1. **GitHub Topics** (automatic via repo tags above)
-2. **Awesome Lists** (via GitHub PR):
-   - `vinta/awesome-python` (Code Analysis / Testing tools)
-   - `analysis-tools-dev/static-analysis`
-   - `awesome-selfhosted/awesome-selfhosted` (Software Development / Dev Tools)
-3. **AlternativeTo** & **OpenAlternative** (free open-source tool listings)
-4. **PyPI** (`twine upload` if you want `pip install project-forge` discoverability)
+1. Sign up / log in at **https://pypi.org/manage/account/publishing/** (free account).
+2. Under **"Add a new pending publisher"**, enter these exact 4 values:
+   - **PyPI Project Name:** `project-forge-cli`
+   - **Owner:** `flyguy21598-gif`
+   - **Repository name:** `project-forge`
+   - **Workflow name:** `pypi-publish.yml`
+   - **Environment name:** `pypi`
+3. Click **Add**, then go to GitHub Actions → **"Publish to PyPI (Trusted Publisher OIDC)"** → **"Run workflow"** (and every future GitHub Release publishes automatically!).
+4. Once published, anyone on Earth can install with:
+   ```bash
+   pip install project-forge-cli
+   # or zero-install via uv:
+   uvx --from project-forge-cli forge check .
+   ```
