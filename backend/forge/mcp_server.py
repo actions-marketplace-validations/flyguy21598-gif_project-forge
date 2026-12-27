@@ -96,6 +96,40 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "description": "Inspect local offline CVE / OSV vulnerability database coverage.",
         "inputSchema": {"type": "object", "properties": {}},
     },
+    {
+        "name": "forge_blast_radius",
+        "description": (
+            "Compute static module dependency blast radius, transitive dependents, minimal recommended "
+            "test files to run, and circular import cycles for target files (or git-changed files)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo_path": {"type": "string", "description": "Path to repository."},
+                "target_files": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Relative file paths to compute blast radius for (if empty, uses git-changed files).",
+                },
+            },
+            "required": ["repo_path"],
+        },
+    },
+    {
+        "name": "forge_hotspots",
+        "description": (
+            "Analyze git commit churn, author bus-factor risk, and code/security findings to pinpoint "
+            "the highest-risk files in a repository."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo_path": {"type": "string", "description": "Path to repository."},
+                "limit": {"type": "integer", "default": 10},
+            },
+            "required": ["repo_path"],
+        },
+    },
 ]
 
 
@@ -272,6 +306,28 @@ class ForgeMCPServer:
                 "total_available_offline": builtin_count + stored_count,
                 "sync_command": "forge advisories sync --prebuilt",
             }
+
+        if name == "forge_blast_radius":
+            from forge.analyzers.impact_graph import compute_blast_radius
+            from forge.analyzers.pr_guard import get_git_changed_files
+            from forge.analyzers.repository import analyze_repository
+
+            repo_path = str(args["repo_path"])
+            targets = [str(x) for x in (args.get("target_files") or [])]
+            if not targets:
+                targets = sorted(get_git_changed_files(repo_path))
+            inventory, text_cache = analyze_repository(repo_path, AnalysisConfig(generate_reports=False))
+            return compute_blast_radius(inventory, text_cache, targets)
+
+        if name == "forge_hotspots":
+            from forge.analyzers.hotspots import analyze_git_hotspots
+
+            repo_path = str(args["repo_path"])
+            limit = int(args.get("limit", 10))
+            run = self.orchestrator.execute_analysis(
+                repo_path, config=AnalysisConfig(generate_reports=False, high_signal_only=True)
+            )
+            return analyze_git_hotspots(repo_path, run=run, limit=limit)
 
         raise ValueError(f"Unknown tool: {name}")
 

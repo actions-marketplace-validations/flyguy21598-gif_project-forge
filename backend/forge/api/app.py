@@ -319,6 +319,20 @@ def create_app(
         )
         return Response(content=html_doc, media_type="text/html; charset=utf-8", headers=headers)
 
+    @app.get("/api/runs/{run_id}/export/cyclonedx")
+    def export_cyclonedx_endpoint(run_id: str) -> Response:
+        run = store.get_run(run_id)
+        if run is None:
+            raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+        from forge.reporting.sbom import export_run_cyclonedx
+
+        sbom_json = export_run_cyclonedx(run)
+        return Response(
+            content=sbom_json,
+            media_type="application/vnd.cyclonedx+json",
+            headers={"Content-Disposition": f'attachment; filename="{run_id}_sbom.cdx.json"'},
+        )
+
     @app.get("/api/runs/{run_id}/export/csv")
     def export_csv_endpoint(
         run_id: str,

@@ -1227,15 +1227,19 @@ def run_code_diagnostics(
     text_cache: dict[str, str],
     config: AnalysisConfig,
 ) -> list[DiagnosticFinding]:
-    """Execute MODULE B Automated Code Diagnostics (Python + JS/TS + Go + Rust + Configs) and return sorted findings."""
+    """Execute MODULE B Automated Code Diagnostics (Python + JS/TS + Go + Rust + Configs + Dead Deps + Licenses)."""
+    from forge.analyzers.dead_deps import find_unused_dependencies
     from forge.analyzers.go_diagnostics import run_go_diagnostics
     from forge.analyzers.js_diagnostics import run_js_ts_diagnostics
     from forge.analyzers.rust_diagnostics import run_rust_diagnostics
+    from forge.reporting.sbom import check_license_compliance
 
     findings: list[DiagnosticFinding] = []
 
     findings.extend(_check_config_files(inventory, text_cache))
     findings.extend(_check_dependency_consistency(inventory))
+    findings.extend(find_unused_dependencies(inventory, text_cache))
+    findings.extend(check_license_compliance(inventory, text_cache))
     findings.extend(_check_duplication_findings(inventory))
     ast_findings, cov_info = _check_python_ast_diagnostics(inventory, text_cache, config)
     findings.extend(ast_findings)

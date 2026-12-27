@@ -94,6 +94,20 @@ def _build_parser() -> argparse.ArgumentParser:
     # mcp (local Model Context Protocol stdio server)
     sub.add_parser("mcp", help="Start local JSON-RPC 2.0 MCP server over stdio for Claude Code / Cursor / Codex")
 
+    # impact (blast-radius & dependency graph)
+    p_imp = sub.add_parser("impact", help="Compute module dependency blast radius, minimal test scope & import cycles")
+    p_imp.add_argument("repo_path", nargs="?", default=".", help="Path to repository (default: .)")
+    p_imp.add_argument("files", nargs="*", help="Target relative file paths (defaults to git-changed files if omitted)")
+    p_imp.add_argument("--base-ref", type=str, default=None, help="Optional git base ref when computing changed-file blast radius")
+    p_imp.add_argument("--json", dest="print_json", action="store_true", help="Output JSON")
+
+    # hotspots (git commit churn + bus factor + finding risk map)
+    p_hot = sub.add_parser("hotspots", help="Pinpoint highest-risk files by git churn, bus-factor ownership & findings")
+    p_hot.add_argument("repo_path", nargs="?", default=".", help="Path to repository (default: .)")
+    p_hot.add_argument("--limit", type=int, default=15, help="Max hotspots to display")
+    p_hot.add_argument("--max-commits", type=int, default=500, help="Max git commits to inspect")
+    p_hot.add_argument("--json", dest="print_json", action="store_true", help="Output JSON")
+
     # serve (optional web dashboard & REST API)
     p_serve = sub.add_parser("serve", help="Launch optional PROJECT FORGE web dashboard and REST API")
     p_serve.add_argument("--host", type=str, default="127.0.0.1")
@@ -120,11 +134,14 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     # export
-    p_exp = sub.add_parser("export", help="Export a persisted run as JSON, CSV, SARIF 2.1.0, HTML, SVG badge, or GitHub annotations")
+    p_exp = sub.add_parser(
+        "export",
+        help="Export a persisted run as JSON, CSV, SARIF 2.1.0, HTML, CycloneDX 1.5 SBOM, SVG badge, or GitHub annotations",
+    )
     p_exp.add_argument("run_id", type=str)
     p_exp.add_argument(
         "--format",
-        choices=["json", "csv", "sarif", "html", "badge", "github-annotations"],
+        choices=["json", "csv", "sarif", "html", "cyclonedx", "badge", "github-annotations"],
         default="json",
     )
     p_exp.add_argument(
@@ -134,12 +151,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_exp.add_argument("--out", type=str, default=None, help="Output file path (prints to stdout if omitted)")
 
-    # advisories (offline 200k+ OSV CVE database management)
-    p_adv = sub.add_parser("advisories", help="Manage offline OSV vulnerability advisories stored in SQLite (200k+ CVEs)")
+    # advisories (offline 3.97M+ OSV CVE database management)
+    p_adv = sub.add_parser("advisories", help="Manage offline OSV vulnerability advisories stored in SQLite")
     adv_sub = p_adv.add_subparsers(dest="advisories_command", required=True)
     p_adv_imp = adv_sub.add_parser("import", help="Import an OSV JSON file or directory of OSV JSON files")
     p_adv_imp.add_argument("osv_path", type=str, help="Path to OSV JSON file or directory")
-    p_adv_sync = adv_sub.add_parser("sync", help="Sync 200,000+ free OSV.dev advisories into local SQLite for offline scans")
+    p_adv_sync = adv_sub.add_parser("sync", help="Sync free OSV.dev advisories into local SQLite for offline scans")
     p_adv_sync.add_argument(
         "--prebuilt",
         action="store_true",
@@ -160,12 +177,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _write_run_outputs(run, output_dir: Path) -> None:
+    from forge.reporting.sbom import export_run_cyclonedx
+
     output_dir.mkdir(parents=True, exist_ok=True)
     for filename, report in run.reports.items():
         (output_dir / filename).write_text(report.content, encoding="utf-8")
     (output_dir / f"{run.run_id}.json").write_text(export_run_json(run), encoding="utf-8")
     (output_dir / f"{run.run_id}.sarif").write_text(export_run_sarif(run), encoding="utf-8")
     (output_dir / "report.html").write_text(export_run_html(run), encoding="utf-8")
+    (output_dir / "sbom.cdx.json").write_text(export_run_cyclonedx(run), encoding="utf-8")
     (output_dir / "health-badge.svg").write_text(
         render_health_badge_svg(run.health_score), encoding="utf-8"
     )
@@ -416,6 +436,50 @@ def main(argv: list[str] | None = None) -> int:
             )
         return 0
 
+    if args.command == "impact":
+        from forge.analyzers.impact_graph import compute_blast_radius
+        from forge.analyzers.pr_guard import get_git_changed_files
+        from forge.analyzers.repository import analyze_repository
+
+        targets = list(args.files) if args.files else sorted(get_git_changed_files(args.repo_path, base_ref=args.base_ref))
+        inventory, text_cache = analyze_repository(args.repo_path, AnalysisConfig(generate_reports=False))
+        res = compute_blast_radius(inventory, text_cache, targets)
+        if args.print_json:
+            print(json.dumps(res, indent=2))
+        else:
+            print(f"Target files:          {', '.join(res['target_files']) or '(none)'}")
+            print(f"Dependency graph:      {res['graph_nodes']} files, {res['graph_edges']} local import edges")
+            print(f"Direct dependents:     {len(res['direct_dependents'])}")
+            print(f"Transitive dependents: {len(res['transitive_dependents'])}")
+            print(f"Recommended tests:     {', '.join(res['recommended_tests']) or '(none matched)'}")
+            print(f"Circular cycles:       {len(res['circular_dependencies'])}")
+        return 0
+
+    if args.command == "hotspots":
+        from forge.analyzers.hotspots import analyze_git_hotspots
+
+        run = orchestrator.execute_analysis(
+            args.repo_path,
+            config=AnalysisConfig(generate_reports=False, high_signal_only=True),
+        )
+        res = analyze_git_hotspots(
+            args.repo_path,
+            run=run,
+            max_commits=args.max_commits,
+            limit=args.limit,
+        )
+        if args.print_json:
+            print(json.dumps(res, indent=2))
+        else:
+            print(f"Git Commits Analyzed:  {res.get('commits_analyzed', 0)} ({res.get('distinct_contributors', 0)} contributors)")
+            for h in res.get("hotspots", []):
+                bf = " [BUS-FACTOR=1]" if h["bus_factor_risk"] else ""
+                print(
+                    f"  risk={h['risk_score']:5.1f} | commits={h['commits']:3d} | "
+                    f"diag={h['diagnostics']} sec={h['security_findings']} | {h['file_path']}{bf}"
+                )
+        return 0
+
     if args.command == "export":
         run = store.get_run(args.run_id)
         if run is None:
@@ -427,6 +491,10 @@ def main(argv: list[str] | None = None) -> int:
             output = export_run_sarif(run)
         elif args.format == "html":
             output = export_run_html(run)
+        elif args.format == "cyclonedx":
+            from forge.reporting.sbom import export_run_cyclonedx
+
+            output = export_run_cyclonedx(run)
         elif args.format == "badge":
             output = render_health_badge_svg(run.health_score)
         elif args.format == "github-annotations":

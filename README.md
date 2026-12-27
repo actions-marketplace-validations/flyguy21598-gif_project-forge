@@ -1,34 +1,36 @@
-# PROJECT FORGE v3.0
+# PROJECT FORGE v3.1
 
-**Zero-Noise Deterministic Verifier, Auto-Fixer & Local MCP Server for GitHub PRs, Terminals, and AI Coding Agents (MIT · 100% Free & Offline)**
+**Zero-Noise Deterministic Verifier, Auto-Fixer, Blast-Radius Engine & Local MCP Server for GitHub PRs, Terminals, and AI Coding Agents (MIT · 100% Free & Offline)**
 
 [![CI](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml)
 [![Forge Self-Inspection](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml)
 [![Offline OSV DB](https://github.com/flyguy21598-gif/project-forge/actions/workflows/advisory-db.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![MCP Ready](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Cursor%20%7C%20Codex-7C3AED.svg)
-![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20GitHub%20Code%20Scanning-1F6FEB.svg)
+![MCP Ready](https://img.shields.io/badge/MCP-7%20Tools%20%7C%20Claude%20%7C%20Cursor%20%7C%20Codex-7C3AED.svg)
+![Offline CVEs](https://img.shields.io/badge/Offline%20OSV%20DB-3.97M%20Advisories-2E7D32.svg)
+![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20%2B%20CycloneDX%201.5%20SBOM-1F6FEB.svg)
 
-**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.0.0 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.0.0)** · **[Offline OSV CVE DB](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
+**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.1.0 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.0)** · **[Offline OSV CVE DB (3.97M)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
 
-![PROJECT FORGE v3.0 Terminal Verification & Auto-Fix Demo](docs/assets/terminal-demo.svg)
+![PROJECT FORGE v3.1 Terminal Verification & Auto-Fix Demo](docs/assets/terminal-demo.svg)
 
-> **Built for where developers actually work:** your **terminal** (`forge check`), your **AI coding agents** (`forge mcp`), and **GitHub Pull Requests** (`action.yml`). Zero cloud accounts, zero telemetry, zero LLM hallucinations, and zero source code ever leaves your machine.
+> **Built for where developers actually work:** your **terminal** (`forge check`, `forge impact`, `forge hotspots`), your **AI coding agents** (`forge mcp`), and **GitHub Pull Requests** (`action.yml`). Zero cloud accounts, zero telemetry, zero LLM hallucinations, and zero source code ever leaves your machine.
 
 ---
 
-## What PROJECT FORGE v3.0 Catches & Fixes Automatically
+## What PROJECT FORGE v3.1 Catches, Maps & Fixes Automatically
 
 | Capability | What It Does | Why It Matters |
 | --- | --- | --- |
-| **Zero-Noise `forge check` + `--changed-only`** | Defaults to **confirmed defects & security findings** only; scopes to git-modified files in PRs (tucking heuristics behind `--strict`) | Zero alert fatigue on large legacy repos |
-| **AST-Verified Auto-Fix + Proof (`--fix` / `--dry-run`)** | Safely fixes bare `except:`, unsafe `yaml.load()`, `verify=False`, unused Python/Go imports, leftover JS `debugger;` (plus optional `ruff check --fix`) — then **re-runs and proves zero regressions** | Fixes real bugs instead of only complaining |
-| **PR & AI-Code Guardrails (`--pr-guard`)** | Detects **deleted test files**, newly added **skip/ignore markers** (`@pytest.mark.skip`, `.skip(`, `#[ignore]`), net removed assertions, and **GitHub Actions CI escalations** (`pull_request_target` checkout, `permissions: write-all`, `curl \| bash`, unpinned `@main` actions) | Catches shortcuts humans & AI coding agents sneak into PRs |
-| **200,000+ Free Offline CVEs (`forge advisories sync`)** | One-command sync from our weekly CI-built **OSV.dev SQLite DB** (`advisory-db` release) or live free OSV feeds across PyPI, npm, Go, crates.io, Maven, RubyGems, NuGet, Packagist, Debian, Alpine — **`<5ms` indexed SQLite lookups** | Full CVE coverage with zero cloud API keys during scans |
-| **Git-History Secret Scanning (`--git-history`)** | Scans recent git commit diffs with redacted API-key patterns + Shannon entropy filtering | Catches secrets leaked in earlier commits before `git push` |
-| **Local MCP Server (`forge mcp`)** | Zero-dependency JSON-RPC 2.0 stdio MCP server exposing `forge_check`, `forge_autofix`, `forge_run_tests`, `forge_compare_runs`, and `forge_advisory_status` | Deterministic verification layer for Claude Code, Cursor, Codex, and Antigravity |
-| **Native Tool Federation (`--federate`)** | Auto-detects installed `ruff`, `go vet`, and `trivy`, runs them safely, deduplicates with Forge's built-in Python/TS/JS/Go/Rust engine, and outputs **one unified SARIF / PR annotation stream** | Best-in-class compiler depth when present; 100% standalone when absent |
-| **Optional Web UI & Offline Reports (`forge serve` / `inspect`)** | Consent-gated test lab (`pytest`, `node --test`, Vitest, Jest, `go test`, `cargo test`), standalone single-file `report.html`, 7 Markdown docs, SQLite run comparison & PR Markdown summary | Deep audit artifacts whenever you need them |
+| **Bundled Ruff (800+ Rules) + AST Auto-Fix (`--fix`)** | Runs bundled MIT `ruff==0.8.4` + Python/JS/TS/Go/Rust checks, safely auto-fixes bare `except:`, unsafe `yaml.load()`, `verify=False`, unused imports & `debugger;`, then **re-runs to prove zero regressions** | Fixes bugs automatically with zero alert fatigue (`--changed-only`) |
+| **3.97M Free Offline OSV CVEs (`forge advisories sync`)** | One-command sync from our weekly CI-built **OSV.dev SQLite DB** (`3,971,099` advisories across 16 ecosystems) with **`<5ms` indexed local SQLite lookups** | Massive CVE coverage with zero cloud API keys during scans |
+| **Full Git-Log Secret Scanning (`--git-history`)** | Scans **entire git commit history** with 22+ Gitleaks-grade provider token detectors + Shannon entropy filtering | Catches secrets committed and deleted months ago |
+| **AI-Repo & Supply-Chain Firewall** | Detects **Trojan Source** hidden Unicode (`CVE-2021-42574`), poisoned `.cursorrules` / `CLAUDE.md` / `AGENTS.md` / `.claude/` hooks, unpinned `npx -y` `.mcp.json` servers, **offline typosquatting / AI slopsquatting**, and malicious `package.json` / `setup.py` install hooks | Protects modern AI-assisted repos that legacy linters miss |
+| **Dockerfile, Compose, K8s & Terraform Hardening** | Flags root containers, `:latest` images, secrets in `ENV`/`ARG`, `chmod 777`, `privileged: true`, `docker.sock` mounts, `0.0.0.0` DB ports, public S3 buckets, open SSH/RDP `0.0.0.0/0`, and unencrypted storage | Hardens infrastructure in the exact same 2-second scan |
+| **Blast-Radius & Impact Graph (`forge impact`)** | Static module import graph computing direct & transitive dependents, **exact minimal test files to run**, and circular import cycles (CLI + MCP `forge_blast_radius`) | Know what an edit breaks *before* merging |
+| **Git Churn Hotspots & Bus-Factor (`forge hotspots`)** | Cross-references `git log` churn × author ownership (Bus Factor = 1) × findings to pinpoint the highest-risk files | Find where your next outage is most likely to happen |
+| **CycloneDX 1.5 SBOM + Copyleft License & Dead-Dep Checks** | Exports spec-compliant **CycloneDX 1.5 JSON SBOM** (`--format cyclonedx`), flags `GPL`/`AGPL` dependencies in permissive repos, and detects declared-but-never-imported dependencies | Compliance-ready SBOMs and smaller attack surface |
+| **PR Guardrails + Local MCP Server (`forge mcp`)** | Detects deleted/skipped tests, removed assertions, GitHub Actions escalations, emits inline PR annotations, and exposes **7 deterministic local MCP tools** for Claude Code, Cursor, Codex, and Antigravity | Zero-hallucination verification layer for humans & AI agents |
 
 ---
 
@@ -37,19 +39,25 @@
 ### 1. Terminal CLI (Install Directly from GitHub Releases)
 
 ```bash
-pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.0.0/project_forge-3.0.0-py3-none-any.whl
+pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.1.0/project_forge-3.1.0-py3-none-any.whl
 
-# Sync 200,000+ free offline OSV.dev advisories once (optional, <5ms local lookups)
+# Sync 3.97M free offline OSV.dev advisories once (<5ms local lookups)
 forge advisories sync --prebuilt
 
-# Fast zero-noise check on git-changed files + preview auto-fixes
-forge check . --changed-only --fix --dry-run
+# Fast zero-noise check + auto-fix + full git-history secret scan
+forge check . --changed-only --fix --git-history --fail-on high
 
-# Apply AST-verified fixes, re-verify zero regressions, and scan git history for secrets
-forge check . --changed-only --fix --git-history --federate --fail-on high
+# Compute blast radius & minimal tests to run for modified files
+forge impact .
+
+# Pinpoint top git-churn + bus-factor risk hotspots
+forge hotspots .
+
+# Export CycloneDX 1.5 SBOM, SARIF 2.1.0, or standalone offline HTML report
+forge export <RUN_ID> --format cyclonedx --out sbom.cdx.json
 ```
 
-### 2. Local MCP Server for Claude Code / Cursor / Codex
+### 2. Local MCP Server for Claude Code / Cursor / Codex (7 Tools)
 
 Add to your MCP config (`claude_desktop_config.json`, `.cursor/mcp.json`, or Codex MCP settings):
 
@@ -100,7 +108,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/flyguy21598-gif/project-forge
-    rev: v3.0.0
+    rev: v3.1.0
     hooks:
       - id: project-forge-inspect
 ```

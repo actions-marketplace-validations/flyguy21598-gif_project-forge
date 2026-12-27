@@ -1053,12 +1053,16 @@ def run_security_inspection(
     text_cache: dict[str, str],
     custom_advisories: list[AdvisoryRecord] | None = None,
 ) -> list[SecurityFinding]:
-    """Execute MODULE D Static Security Inspection and return sorted findings."""
+    """Execute MODULE D Static Security Inspection (secrets, AST, CVEs, CI, AI/supply-chain, IaC)."""
+    from forge.analyzers.ai_supply_chain import run_ai_and_supply_chain_firewall
+    from forge.analyzers.iac_security import run_iac_hardening_scan
     from forge.analyzers.pr_guard import scan_ci_workflow_security
 
     findings: list[SecurityFinding] = []
     findings.extend(_check_dependency_advisories(inventory, custom_advisories=custom_advisories))
     findings.extend(scan_ci_workflow_security(inventory, text_cache))
+    findings.extend(run_ai_and_supply_chain_firewall(inventory, text_cache))
+    findings.extend(run_iac_hardening_scan(inventory, text_cache))
 
     for f in inventory.files:
         if f.is_binary:

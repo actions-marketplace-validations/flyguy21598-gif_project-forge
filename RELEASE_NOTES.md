@@ -1,5 +1,30 @@
 # Release Notes — PROJECT FORGE
 
+## v3.1.0 (2026-12-27)
+
+Major security, infrastructure, supply-chain, SBOM, and codebase-intelligence expansion absorbing 6 high-impact capabilities 100% locally & offline:
+
+### New Capabilities
+
+1. **Codebase Blast-Radius & Impact Graph (`forge impact` + MCP `forge_blast_radius`):**
+   - Added [`impact_graph.py`](backend/forge/analyzers/impact_graph.py) constructing a static local import graph across Python, TypeScript/JavaScript, and Rust to compute direct/transitive dependents, **exact minimal test files to run**, and circular import cycles.
+2. **AI-Repo & Supply-Chain Firewall ([`ai_supply_chain.py`](backend/forge/analyzers/ai_supply_chain.py)):**
+   - Detects **Trojan Source** hidden BiDi / zero-width Unicode smuggling (`CVE-2021-42574`, `SEC-AI-001`), prompt-injection & malicious shell hooks in `.cursorrules` / `CLAUDE.md` / `AGENTS.md` / `.claude/` (`SEC-AI-002`), unpinned `npx -y` servers in `.mcp.json` (`SEC-AI-003`), **offline typosquatting / AI slopsquatting** against popular PyPI/npm packages (`SEC-SC-001`), and malicious `package.json` / `setup.py` install hooks (`SEC-SC-002`).
+3. **Dockerfile, Docker Compose, Kubernetes & Terraform Hardening ([`iac_security.py`](backend/forge/analyzers/iac_security.py)):**
+   - Zero-dependency IaC security rules (`SEC-IAC-001`–`SEC-IAC-011`) catching root containers, `:latest`/unpinned base images, secrets in `ENV`/`ARG`, `curl | sh`, `chmod 777`, `privileged: true` / `hostNetwork: true`, `/var/run/docker.sock` mounts, `0.0.0.0` DB ports, public S3 ACLs, `0.0.0.0/0` SSH/RDP ingress, and unencrypted storage.
+4. **CycloneDX 1.5 SBOM Export & Copyleft License Compliance ([`sbom.py`](backend/forge/reporting/sbom.py)):**
+   - Added `forge export <run_id> --format cyclonedx`, `GET /api/runs/{run_id}/export/cyclonedx`, and automatic `sbom.cdx.json` generation with Package URLs (`purl`) and linked CVEs, plus `DIAG-LIC-001` flagging strong copyleft (`GPL`/`AGPL`) lockfile dependencies inside permissive repos.
+5. **Dead-Dependency & Unused-Package Detector ([`dead_deps.py`](backend/forge/analyzers/dead_deps.py)):**
+   - Flags declared runtime dependencies in `requirements.txt` and `package.json` with zero static import references (`DIAG-DEP-UNUSED-001`).
+6. **Git Commit Churn Hotspots & Bus-Factor Risk Map (`forge hotspots` + MCP `forge_hotspots`):**
+   - Added [`hotspots.py`](backend/forge/analyzers/hotspots.py) cross-referencing local `git log --numstat` churn, author concentration (`Bus Factor = 1`), and findings into a 0–100 hotspot risk ranking.
+
+### Verification
+
+- **44 / 44 automated pytest tests passing** (`./run-tests.sh` including React/TypeScript Vite production build + `tests/test_v31_capabilities.py`), live `forge impact` (164 files / 195 edges), live `forge hotspots`, bundled `ruff 0.8.4`, and self-analysis passing with **0 security findings**.
+
+---
+
 ## v3.0.0 (2026-12-27)
 
 Major developer-workflow release repositioning PROJECT FORGE as a **zero-noise deterministic verifier, AST-verified auto-fixer, and local MCP server** for GitHub PRs, terminals, and AI coding agents — resolving issues #19, #20, and #21:

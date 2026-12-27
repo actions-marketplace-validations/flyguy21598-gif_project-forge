@@ -231,18 +231,18 @@
             <a href="https://github.com/flyguy21598-gif/project-forge/releases">Releases</a>
           </nav>
         </div>
-        <h1>Zero-Noise Deterministic Verifier, Auto-Fixer &amp; Local MCP Server</h1>
+        <h1>Zero-Noise Verifier, Auto-Fixer, Blast-Radius Engine &amp; Local MCP Server</h1>
         <p class="lead">
-          100% free, MIT-licensed, and completely offline. Catch broken imports, deleted tests, CI
-          escalations, git-history secret leaks, and 200,000+ OSV CVEs in seconds — auto-fix safely,
-          prove zero regressions, and plug straight into GitHub PRs or Claude Code / Cursor via MCP.
+          100% free, MIT-licensed, and completely offline. Bundled Ruff (800+ rules &amp; auto-fix),
+          3.97M offline OSV CVEs, full git-log secret scanning, AI-repo &amp; IaC hardening,
+          CycloneDX 1.5 SBOMs, blast-radius impact graphs, and 7 local MCP tools.
         </p>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/flyguy21598-gif/project-forge">
             View on GitHub
           </a>
-          <a class="btn btn-ghost" href="https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.0.0">
-            Download v3.0.0 Release
+          <a class="btn btn-ghost" href="https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.0">
+            Download v3.1.0 Release
           </a>
           <a class="btn btn-ghost" href="sample-reports/report.html">Open Standalone HTML Report</a>
         </div>
@@ -260,9 +260,10 @@
             <button type="button" class="tab-btn" onclick="showTab('local', this)">Local MCP Server</button>
             <button type="button" class="tab-btn" onclick="showTab('precommit', this)">pre-commit Hook</button>
           </div>
-          <pre id="code-pip">pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.0.0/project_forge-3.0.0-py3-none-any.whl
+          <pre id="code-pip">pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.1.0/project_forge-3.1.0-py3-none-any.whl
 forge advisories sync --prebuilt
-forge check . --changed-only --fix --git-history --fail-on high</pre>
+forge check . --changed-only --fix --git-history --fail-on high
+forge impact . &amp;&amp; forge hotspots .</pre>
           <pre id="code-action" style="display:none">- uses: flyguy21598-gif/project-forge@v3
   with:
     path: "."
@@ -286,7 +287,7 @@ forge check . --changed-only --fix --git-history --fail-on high</pre>
 }</pre>
           <pre id="code-precommit" style="display:none">repos:
   - repo: https://github.com/flyguy21598-gif/project-forge
-    rev: v3.0.0
+    rev: v3.1.0
     hooks:
       - id: project-forge-inspect</pre>
         </section>
@@ -361,7 +362,7 @@ forge check . --changed-only --fix --git-history --fail-on high</pre>
     </main>
 
     <footer>
-      PROJECT FORGE v3.0.0 · MIT License ·
+      PROJECT FORGE v3.1.0 · MIT License ·
       <a href="https://github.com/flyguy21598-gif/project-forge">GitHub</a> ·
       <a href="https://github.com/flyguy21598-gif/project-forge/blob/main/docs/COMPARISON.md">How We Compare</a> ·
       <a href="https://github.com/flyguy21598-gif/project-forge/blob/main/docs/KNOWN_LIMITATIONS.md">Known Limitations</a> ·
