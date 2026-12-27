@@ -241,8 +241,8 @@
           <a class="btn btn-primary" href="https://github.com/flyguy21598-gif/project-forge">
             View on GitHub
           </a>
-          <a class="btn btn-ghost" href="https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.0">
-            Download v3.1.0 Release
+          <a class="btn btn-ghost" href="https://pypi.org/project/project-forge-cli/">
+            Install on PyPI (v3.1.1)
           </a>
           <a class="btn btn-ghost" href="sample-reports/report.html">Open Standalone HTML Report</a>
         </div>
@@ -260,7 +260,7 @@
             <button type="button" class="tab-btn" onclick="showTab('local', this)">Local MCP Server</button>
             <button type="button" class="tab-btn" onclick="showTab('precommit', this)">pre-commit Hook</button>
           </div>
-          <pre id="code-pip">pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.1.0/project_forge-3.1.0-py3-none-any.whl
+          <pre id="code-pip">pip install project-forge-cli
 forge advisories sync --prebuilt
 forge check . --changed-only --fix --git-history --fail-on high
 forge impact . &amp;&amp; forge hotspots .</pre>

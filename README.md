@@ -2,6 +2,7 @@
 
 **Zero-Noise Deterministic Verifier, Auto-Fixer, Blast-Radius Engine & Local MCP Server for GitHub PRs, Terminals, and AI Coding Agents (MIT · 100% Free & Offline)**
 
+[![PyPI](https://img.shields.io/pypi/v/project-forge-cli.svg?label=PyPI)](https://pypi.org/project/project-forge-cli/)
 [![CI](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml)
 [![Forge Self-Inspection](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml)
 [![Offline OSV DB](https://github.com/flyguy21598-gif/project-forge/actions/workflows/advisory-db.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)
@@ -10,7 +11,7 @@
 ![Offline CVEs](https://img.shields.io/badge/Offline%20OSV%20DB-3.97M%20Advisories-2E7D32.svg)
 ![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20%2B%20CycloneDX%201.5%20SBOM-1F6FEB.svg)
 
-**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.1.1 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.1)** · **[Third-Party Benchmarks](docs/BENCHMARKS.md)** · **[Offline OSV CVE DB (3.97M)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
+**[PyPI (`pip install project-forge-cli`)](https://pypi.org/project/project-forge-cli/)** · **[Live Showcase](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.1.1 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.1.1)** · **[Third-Party Benchmarks](docs/BENCHMARKS.md)** · **[Offline OSV DB (3.97M)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[Comparison](docs/COMPARISON.md)**
 
 ![PROJECT FORGE v3.1 Terminal Verification & Auto-Fix Demo](docs/assets/terminal-demo.svg)
 
@@ -36,10 +37,12 @@
 
 ## 30-Second Quick Start
 
-### 1. Terminal CLI (Install Directly from GitHub Releases)
+### 1. Terminal CLI (Official PyPI Package)
 
 ```bash
-pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.1.0/project_forge-3.1.0-py3-none-any.whl
+pip install project-forge-cli
+# or run zero-install with uv:
+# uvx --from project-forge-cli forge check .
 
 # Sync 3.97M free offline OSV.dev advisories once (<5ms local lookups)
 forge advisories sync --prebuilt
