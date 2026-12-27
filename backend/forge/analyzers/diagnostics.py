@@ -1227,9 +1227,10 @@ def run_code_diagnostics(
     text_cache: dict[str, str],
     config: AnalysisConfig,
 ) -> list[DiagnosticFinding]:
-    """Execute MODULE B Automated Code Diagnostics (Python + JS/TS + Go + Configs) and return sorted findings."""
+    """Execute MODULE B Automated Code Diagnostics (Python + JS/TS + Go + Rust + Configs) and return sorted findings."""
     from forge.analyzers.go_diagnostics import run_go_diagnostics
     from forge.analyzers.js_diagnostics import run_js_ts_diagnostics
+    from forge.analyzers.rust_diagnostics import run_rust_diagnostics
 
     findings: list[DiagnosticFinding] = []
 
@@ -1240,6 +1241,7 @@ def run_code_diagnostics(
     findings.extend(ast_findings)
     findings.extend(run_js_ts_diagnostics(inventory, text_cache))
     findings.extend(run_go_diagnostics(inventory, text_cache))
+    findings.extend(run_rust_diagnostics(inventory, text_cache))
     findings.extend(
         _check_test_coverage_gaps(inventory, text_cache, cov_info["test_imported_stems"])
     )

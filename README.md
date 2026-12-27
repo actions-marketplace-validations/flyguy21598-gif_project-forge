@@ -1,29 +1,129 @@
-# PROJECT FORGE
+# PROJECT FORGE v3.0
 
-**100% Free, Local-First Software Engineering Automation Platform (MIT License)**
+**Zero-Noise Deterministic Verifier, Auto-Fixer & Local MCP Server for GitHub PRs, Terminals, and AI Coding Agents (MIT · 100% Free & Offline)**
 
 [![CI](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/ci.yml)
 [![Forge Self-Inspection](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/actions/workflows/forge-dogfood.yml)
+[![Offline OSV DB](https://github.com/flyguy21598-gif/project-forge/actions/workflows/advisory-db.yml/badge.svg)](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![Python: 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)
-![Local-First: 0 Cloud Deps](https://img.shields.io/badge/Local--First-Zero%20Cloud%20%2F%20Zero%20Paid%20APIs-2E7D32.svg)
+![MCP Ready](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Cursor%20%7C%20Codex-7C3AED.svg)
 ![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20GitHub%20Code%20Scanning-1F6FEB.svg)
 
-**[Live Showcase &amp; Docs](https://flyguy21598-gif.github.io/project-forge/)** · **[v2.1.0 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v2.1.0)** · **[How We Compare](docs/COMPARISON.md)** · **[Discussions](https://github.com/flyguy21598-gif/project-forge/discussions)**
+**[Live Showcase &amp; Offline HTML Demo](https://flyguy21598-gif.github.io/project-forge/)** · **[v3.0.0 Release](https://github.com/flyguy21598-gif/project-forge/releases/tag/v3.0.0)** · **[Offline OSV CVE DB](https://github.com/flyguy21598-gif/project-forge/releases/tag/advisory-db)** · **[How We Compare](docs/COMPARISON.md)**
 
-Inspect any local repository in ~2–3 seconds with **evidence-based Python, TypeScript/JavaScript &amp; Go diagnostics**, **redacted static security analysis + offline OSV CVE importer**, a **consent-gated pytest / Node / Vitest / Jest / Go / Rust (`cargo test`) testing laboratory**, **7 auto-generated Markdown engineering reports**, **standalone offline HTML / SARIF 2.1.0 / JSON / CSV / SVG badge exports**, and **SQLite run-to-run PR Markdown verification** proving whether issues were actually fixed.
+![PROJECT FORGE v3.0 Terminal Verification & Auto-Fix Demo](docs/assets/terminal-demo.svg)
 
-> **Completely free forever.** No accounts, no subscriptions, no telemetry, no paid API keys, and no source code ever leaves your machine.
+> **Built for where developers actually work:** your **terminal** (`forge check`), your **AI coding agents** (`forge mcp`), and **GitHub Pull Requests** (`action.yml`). Zero cloud accounts, zero telemetry, zero LLM hallucinations, and zero source code ever leaves your machine.
 
 ---
 
-## Dashboard Preview (Real Captured Runs)
+## What PROJECT FORGE v3.0 Catches & Fixes Automatically
 
-![PROJECT FORGE Overview Dashboard](docs/assets/dashboard-overview.png)
+| Capability | What It Does | Why It Matters |
+| --- | --- | --- |
+| **Zero-Noise `forge check` + `--changed-only`** | Defaults to **confirmed defects & security findings** only; scopes to git-modified files in PRs (tucking heuristics behind `--strict`) | Zero alert fatigue on large legacy repos |
+| **AST-Verified Auto-Fix + Proof (`--fix` / `--dry-run`)** | Safely fixes bare `except:`, unsafe `yaml.load()`, `verify=False`, unused Python/Go imports, leftover JS `debugger;` (plus optional `ruff check --fix`) — then **re-runs and proves zero regressions** | Fixes real bugs instead of only complaining |
+| **PR & AI-Code Guardrails (`--pr-guard`)** | Detects **deleted test files**, newly added **skip/ignore markers** (`@pytest.mark.skip`, `.skip(`, `#[ignore]`), net removed assertions, and **GitHub Actions CI escalations** (`pull_request_target` checkout, `permissions: write-all`, `curl \| bash`, unpinned `@main` actions) | Catches shortcuts humans & AI coding agents sneak into PRs |
+| **200,000+ Free Offline CVEs (`forge advisories sync`)** | One-command sync from our weekly CI-built **OSV.dev SQLite DB** (`advisory-db` release) or live free OSV feeds across PyPI, npm, Go, crates.io, Maven, RubyGems, NuGet, Packagist, Debian, Alpine — **`<5ms` indexed SQLite lookups** | Full CVE coverage with zero cloud API keys during scans |
+| **Git-History Secret Scanning (`--git-history`)** | Scans recent git commit diffs with redacted API-key patterns + Shannon entropy filtering | Catches secrets leaked in earlier commits before `git push` |
+| **Local MCP Server (`forge mcp`)** | Zero-dependency JSON-RPC 2.0 stdio MCP server exposing `forge_check`, `forge_autofix`, `forge_run_tests`, `forge_compare_runs`, and `forge_advisory_status` | Deterministic verification layer for Claude Code, Cursor, Codex, and Antigravity |
+| **Native Tool Federation (`--federate`)** | Auto-detects installed `ruff`, `go vet`, and `trivy`, runs them safely, deduplicates with Forge's built-in Python/TS/JS/Go/Rust engine, and outputs **one unified SARIF / PR annotation stream** | Best-in-class compiler depth when present; 100% standalone when absent |
+| **Optional Web UI & Offline Reports (`forge serve` / `inspect`)** | Consent-gated test lab (`pytest`, `node --test`, Vitest, Jest, `go test`, `cargo test`), standalone single-file `report.html`, 7 Markdown docs, SQLite run comparison & PR Markdown summary | Deep audit artifacts whenever you need them |
+
+---
+
+## 30-Second Quick Start
+
+### 1. Terminal CLI (Install Directly from GitHub Releases)
+
+```bash
+pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v3.0.0/project_forge-3.0.0-py3-none-any.whl
+
+# Sync 200,000+ free offline OSV.dev advisories once (optional, <5ms local lookups)
+forge advisories sync --prebuilt
+
+# Fast zero-noise check on git-changed files + preview auto-fixes
+forge check . --changed-only --fix --dry-run
+
+# Apply AST-verified fixes, re-verify zero regressions, and scan git history for secrets
+forge check . --changed-only --fix --git-history --federate --fail-on high
+```
+
+### 2. Local MCP Server for Claude Code / Cursor / Codex
+
+Add to your MCP config (`claude_desktop_config.json`, `.cursor/mcp.json`, or Codex MCP settings):
+
+```json
+{
+  "mcpServers": {
+    "project-forge": {
+      "command": "forge",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### 3. Drop-In GitHub Pull Request Action (Inline Annotations + SARIF 2.1.0)
+
+```yaml
+name: Project Forge PR Gate
+on: [pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: flyguy21598-gif/project-forge@v3
+        with:
+          path: "."
+          changed-only: "true"
+          base-ref: "origin/${{ github.base_ref }}"
+          github-annotations: "true"
+          fail-on: "high"
+          sarif-output: "forge-results.sarif"
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: forge-results.sarif
+```
+
+### 4. `pre-commit` Hook & Docker (GHCR)
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/flyguy21598-gif/project-forge
+    rev: v3.0.0
+    hooks:
+      - id: project-forge-inspect
+```
+
+```bash
+# Optional local web dashboard via Docker (zero-clone)
+docker run --rm -p 127.0.0.1:8765:8765 \
+  -v "$(pwd):/repos/workspace:ro" \
+  ghcr.io/flyguy21598-gif/project-forge:latest
+```
+
+### 5. Full Local Dev / Optional Web Dashboard (`./start.sh`)
+
+```bash
+git clone https://github.com/flyguy21598-gif/project-forge.git
+cd project-forge
+./start.sh
+```
 
 <details>
-<summary>View Code Diagnostics &amp; Consent-Gated Testing Laboratory Screenshots</summary>
+<summary>View Optional Web Dashboard Screenshots (Overview, Diagnostics, Testing Lab, History Compare)</summary>
 
+![PROJECT FORGE Overview Dashboard](docs/assets/dashboard-overview.png)
 ![Code Diagnostics View](docs/assets/dashboard-diagnostics.png)
 ![Testing Laboratory View](docs/assets/dashboard-testlab.png)
 ![History & Run Comparison View](docs/assets/dashboard-history-compare.png)
@@ -32,148 +132,31 @@ Inspect any local repository in ~2–3 seconds with **evidence-based Python, Typ
 
 ---
 
-## Why Developers Use PROJECT FORGE
+## Core Architecture
 
-| Need | Typical Ad-Hoc Workflow | PROJECT FORGE v2.1 |
+| Component | Purpose | Source |
 | --- | --- | --- |
-| Full repo inventory, deps (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`), duplication & SHA-256 fingerprint | 4–5 separate scripts | Single pass (`~2s`) + transparent 0–100 Health Score & SVG Badge |
-| Actionable Python + JS/TS + Go diagnostics with fix & verification steps | Scattered linter warnings | 6 mandatory evidence fields (`confirmed` vs `static_indicator`) |
-| Safe test execution on unfamiliar repos | Running tests blindly | Static discovery + explicit consent gate + isolated timeout subprocess (`pytest`, `node --test`, Vitest, Jest, `go test`, `cargo test`) + re-run failed only |
-| Static security audit + offline CVE matching | Raw secret leaks / paid SaaS | Redacted evidence, CWE/OWASP tags, 29+ built-in CVEs + offline OSV JSON importer |
-| Proving fixes actually worked | Manual side-by-side comparison | SQLite history + `Reproduce` + `Compare Runs` + one-click GitHub PR Markdown summary |
-| Shareable reports & CI / GitHub Security integration | Custom glue scripts | Standalone zero-dependency offline HTML report + `--fail-on` CI gate + SARIF 2.1.0 + drop-in `action.yml` + `pre-commit` hook |
-
-See **[docs/COMPARISON.md](docs/COMPARISON.md)** for an honest side-by-side comparison with SonarQube, Semgrep, Snyk, Ruff/Bandit/ESLint, and Cloud AI reviewers.
-
----
-
-## 30-Second Quick Start
-
-### Option 1: Docker (Zero-Clone via GitHub Container Registry)
-
-```bash
-docker run --rm -p 127.0.0.1:8765:8765 \
-  -v "$(pwd):/repos/workspace:ro" \
-  ghcr.io/flyguy21598-gif/project-forge:latest
-```
-
-Or with Docker Compose from source:
-
-```bash
-FORGE_REPOS_DIR=/path/to/your/code docker compose up --build
-```
-
-### Option 2: Direct `pip install` from GitHub Releases (CLI + API)
-
-```bash
-pip install https://github.com/flyguy21598-gif/project-forge/releases/download/v2.1.0/project_forge-2.1.0-py3-none-any.whl
-forge inspect . --fail-on high --sarif-out forge-results.sarif
-```
-
-### Option 3: One-Command Local Startup (Full Web Dashboard + API)
-
-```bash
-./start.sh
-```
-
-`start.sh` automatically creates `.venv`, installs pinned dependencies, builds the React/TypeScript frontend if needed, initializes SQLite storage (`.forge_data/forge.db`), and starts the dashboard & REST API at `http://127.0.0.1:8765` (OpenAPI docs at `/docs`).
-
-### Option 4: CLI Only (Terminal / CI)
-
-```bash
-# Static inspection + generate 7 Markdown reports + standalone report.html + JSON/CSV/SARIF/SVG badge
-.venv/bin/forge inspect /path/to/repo --output-dir ./forge-out
-
-# Static inspection + CI quality gate (exits code 2 on critical/high findings)
-.venv/bin/forge inspect /path/to/repo --fail-on high --sarif-out forge.sarif
-
-# Import offline OSV JSON vulnerability advisories into SQLite
-.venv/bin/forge advisories import /path/to/osv-advisories.json
-.venv/bin/forge advisories list
-
-# Inspect AND execute discovered tests with explicit user confirmation
-.venv/bin/forge inspect /path/to/repo --run-tests --confirm-test-execution
-
-# Reproduce a previous run & output a GitHub PR Markdown comparison comment
-.venv/bin/forge list
-.venv/bin/forge reproduce <RUN_ID>
-.venv/bin/forge compare <BASE_RUN_ID> <TARGET_RUN_ID> --markdown-summary
-
-# Export standalone HTML, JSON, SARIF 2.1.0, SVG badge, or CSV (diagnostics | security | tests | inventory | operations)
-.venv/bin/forge export <RUN_ID> --format html --out report.html
-.venv/bin/forge export <RUN_ID> --format sarif --out forge.sarif
-.venv/bin/forge export <RUN_ID> --format badge --out health-badge.svg
-.venv/bin/forge export <RUN_ID> --format csv --dataset diagnostics --out diagnostics.csv
-```
-
-### Option 5: Drop-In GitHub Action (GitHub Code Scanning)
-
-```yaml
-name: Project Forge Code & Security Scan
-on: [push, pull_request]
-
-jobs:
-  forge:
-    runs-on: ubuntu-latest
-    permissions:
-      security-events: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: flyguy21598-gif/project-forge@v2
-        with:
-          path: "."
-          fail-on: "critical"
-          sarif-output: "forge-results.sarif"
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: forge-results.sarif
-```
-
-### Option 6: `pre-commit` Hook
-
-```yaml
-repos:
-  - repo: https://github.com/flyguy21598-gif/project-forge
-    rev: v2.1.0
-    hooks:
-      - id: project-forge-inspect
-```
+| **CLI & Zero-Noise `check`** | `check`, `inspect`, `mcp`, `advisories sync`, `compare`, `export`, `serve` | [`cli.py`](backend/forge/cli.py) |
+| **PR Guardrails & Git Secrets** | Deleted/skipped test detection, GitHub Actions escalations, git-history secret scan, inline PR annotations | [`pr_guard.py`](backend/forge/analyzers/pr_guard.py) |
+| **Deterministic Auto-Fixer** | AST-verified code fixes, unified diffs, `--dry-run`, post-fix verification, optional Ruff federation | [`autofix.py`](backend/forge/engine/autofix.py) |
+| **200k+ OSV Offline CVE Sync** | Prebuilt compressed SQLite DB sync, bulk OSV.dev ZIP ingestion, opt-in live batch lookup | [`osv_sync.py`](backend/forge/analyzers/osv_sync.py) |
+| **Local MCP Server** | Zero-dependency JSON-RPC 2.0 stdio server for AI coding agents | [`mcp_server.py`](backend/forge/mcp_server.py) |
+| **Native Tool Federation** | Unifies installed `ruff`, `go vet`, and `trivy` into Forge's 6-field evidence model | [`federation.py`](backend/forge/analyzers/federation.py) |
+| **Multi-Language Analyzers** | Python AST, TypeScript/JS, Go, Rust (`rust_diagnostics.py`), security & manifest parsers (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`) | [`analyzers/`](backend/forge/analyzers/) |
+| **Consent-Gated Testing Lab** | Static discovery + explicit opt-in subprocess execution (`pytest`, `node --test`, Vitest, Jest, `go test`, `cargo test`) | [`lab.py`](backend/forge/testing/lab.py) |
+| **Reproducibility & Reports** | SQLite WAL history, standalone `report.html`, 7 Markdown docs, SARIF 2.1.0, JSON, 5 CSVs, SVG badge | [`reporting/`](backend/forge/reporting/) |
 
 ---
 
-## Core Modules
-
-| Module | Capability | Source |
-| --- | --- | --- |
-| **A — Repository Intelligence** | Languages, frameworks, dependencies (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`), configs, entry points, missing docs, suspicious/unused files, code duplication, SHA-256 fingerprint | [`repository.py`](backend/forge/analyzers/repository.py) |
-| **B — Automated Code Diagnostics** | Python AST, TypeScript/JavaScript (`js_diagnostics.py`), Go (`go_diagnostics.py`), JSON/JSONC/TOML/YAML/INI syntax, broken imports, dependency conflicts, runtime hazards, complexity, dead code, error handling, coverage gaps, perf bottlenecks | [`diagnostics.py`](backend/forge/analyzers/diagnostics.py) |
-| **C — Testing Laboratory** | Safe test discovery, explicit consent gate, isolated subprocess with timeout (`pytest`, `node --test`, Vitest, Jest, `go test`, `cargo test`), failure categorization, targeted failed-test re-runs, missing-test recommendations | [`lab.py`](backend/forge/testing/lab.py) |
-| **D — Static Security Inspection** | Redacted credentials/keys, unsafe configs (incl. Python/Node/Go TLS verification bypasses), offline CVE advisories + OSV importer, SQL/eval/deserialization/XSS indicators, `shell=True`, weak auth/cookies, explicit non-pentest disclaimer | [`security.py`](backend/forge/analyzers/security.py) |
-| **E — Engineering Time Savings** | Wall-clock telemetry per operation vs transparent, user-adjustable manual baseline minutes | [`time_savings.py`](backend/forge/metrics/time_savings.py) |
-| **F — Documentation Generator** | Auto-generates `README.md`, `PROJECT_INVENTORY.md`, `ARCHITECTURE_REPORT.md`, `SECURITY_REPORT.md`, `TEST_REPORT.md`, `DEPENDENCY_REPORT.md`, `ENGINEERING_SUMMARY.md` with SHA-256 checksums | [`docs_generator.py`](backend/forge/reporting/docs_generator.py) |
-| **G — Reproducibility & Exports** | Run IDs, tool/env snapshots, standalone offline HTML report (`html_report.py`), JSON, 5 CSV datasets, SARIF 2.1.0, SVG Health Badge, one-click reproduction, and run comparison with PR Markdown summary | [`exporter.py`](backend/forge/reporting/exporter.py) |
-| **H — Web Dashboard** | React + TypeScript + Vite SPA backed by FastAPI and SQLite WAL persistence | [`frontend/`](frontend/) |
-
----
-
-## Verification & Automated Tests
+## Verification & Documentation
 
 ```bash
 ./run-tests.sh
 ```
 
-Includes an independent [`validation_fixture/`](validation_fixture/) repository with deliberately planted syntax errors, broken imports, missing/vulnerable dependencies, broken JSON config, duplicated code, security indicators, passing tests, and failing tests, plus self-analysis against PROJECT FORGE's own codebase.
-
----
-
-## Documentation
-
-- [`docs/COMPARISON.md`](docs/COMPARISON.md) — Honest comparison vs SonarQube, Semgrep, Snyk, linters & Cloud AI reviewers
+- [`docs/COMPARISON.md`](docs/COMPARISON.md) — Honest comparison vs SonarQube, Semgrep, Snyk, Ruff/Trivy/Gitleaks & Cloud AI reviewers
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Layered system design & SQLite schema
-- [`docs/ACCEPTANCE_LEDGER.md`](docs/ACCEPTANCE_LEDGER.md) — Evidence-backed verification ledger
 - [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) — Honest technical scope & limitations
 - [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) — Step-by-step independent reproduction guide
-- [`RELEASE_NOTES.md`](RELEASE_NOTES.md) — v2.1.0 / v2.0.0 / v1.0.0 release notes
+- [`RELEASE_NOTES.md`](RELEASE_NOTES.md) — v3.0.0 / v2.1.0 / v2.0.0 / v1.0.0 release notes
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — Open-source contributor guide
-- [`marketing/OPEN_SOURCE_LAUNCH_KIT.md`](marketing/OPEN_SOURCE_LAUNCH_KIT.md) — Free community launch copy (Show HN, Reddit, Dev.to, Awesome Lists)

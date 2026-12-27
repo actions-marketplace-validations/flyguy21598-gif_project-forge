@@ -121,6 +121,34 @@ class AnalysisConfig(BaseModel):
         description="Optional list of specific test node IDs to re-run.",
     )
     generate_reports: bool = Field(default=True)
+    changed_only: bool = Field(
+        default=False,
+        description="Limit diagnostic and security findings to git-modified files relative to base_ref/HEAD.",
+    )
+    base_ref: str | None = Field(
+        default=None,
+        description="Optional git base ref (e.g. origin/main) used for --changed-only and PR guardrails.",
+    )
+    high_signal_only: bool = Field(
+        default=False,
+        description="Zero-noise mode: retain only confirmed defects, test tampering, and security findings.",
+    )
+    scan_pr_guardrails: bool = Field(
+        default=False,
+        description="Inspect git diff for deleted/skipped tests and weakened assertions.",
+    )
+    scan_git_history_secrets: bool = Field(
+        default=False,
+        description="Scan recent git commit diffs for leaked API keys and high-entropy secrets.",
+    )
+    federate_native_tools: bool = Field(
+        default=False,
+        description="Invoke installed native tools (ruff, go vet, trivy) and unify findings.",
+    )
+    osv_live_lookup: bool = Field(
+        default=False,
+        description="Opt-in batch query against free api.osv.dev for exact dependency manifest versions (never sends source code).",
+    )
     manual_baseline: ManualBaselineConfig = Field(default_factory=ManualBaselineConfig)
 
 

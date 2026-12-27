@@ -1,5 +1,5 @@
-name: "PROJECT FORGE — Static Diagnostics & Security Inspection"
-description: "Run local-first repository intelligence, Python AST diagnostics, static security checks, and SARIF 2.1.0 export in GitHub Actions."
+name: "PROJECT FORGE — Deterministic PR Verifier, Security & Auto-Fix"
+description: "Zero-noise deterministic verifier for GitHub PRs & AI-generated code: broken imports, leaked secrets, deleted tests, CI escalations, 200k+ OSV CVEs, and SARIF 2.1.0."
 branding:
   icon: "shield"
   color: "blue"
@@ -13,12 +13,36 @@ inputs:
     description: "Fail the workflow if findings meet or exceed severity (critical, high, medium, low, or empty for advisory-only)"
     required: false
     default: ""
+  changed-only:
+    description: "Limit diagnostics and security findings to git-changed files (recommended for PRs)"
+    required: false
+    default: "false"
+  base-ref:
+    description: "Git base ref (e.g. origin/main) for changed-only and PR test-tampering guardrails"
+    required: false
+    default: ""
+  strict:
+    description: "Include heuristic static indicators in addition to confirmed defects"
+    required: false
+    default: "false"
+  github-annotations:
+    description: "Emit inline GitHub Pull Request review annotations (::error / ::warning)"
+    required: false
+    default: "true"
+  git-history:
+    description: "Scan recent git commits for leaked secrets"
+    required: false
+    default: "false"
+  federate:
+    description: "Also invoke installed native tools (ruff, go vet, trivy) and unify output"
+    required: false
+    default: "false"
   sarif-output:
     description: "Path to write SARIF 2.1.0 output for GitHub Code Scanning"
     required: false
     default: "forge-results.sarif"
   output-dir:
-    description: "Directory to write all 7 Markdown reports, JSON bundle, and CSV exports"
+    description: "Directory to write Markdown reports, standalone report.html, JSON, CSV, and SVG badge"
     required: false
     default: "forge-reports"
   config:
@@ -41,12 +65,30 @@ runs:
         python3 -m pip install -r "${{ github.action_path }}/requirements.txt"
         python3 -m pip install --no-deps "${{ github.action_path }}"
 
-    - name: Run PROJECT FORGE inspection
+    - name: Run PROJECT FORGE verification
       shell: bash
       run: |
-        ARGS=(inspect "${{ inputs.path }}" --output-dir "${{ inputs.output-dir }}" --sarif-out "${{ inputs.sarif-output }}")
+        ARGS=(inspect "${{ inputs.path }}" --output-dir "${{ inputs.output-dir }}" --sarif-out "${{ inputs.sarif-output }}" --pr-guard)
         if [ -n "${{ inputs.config }}" ]; then
           ARGS+=(--config "${{ inputs.config }}")
+        fi
+        if [ "${{ inputs.changed-only }}" = "true" ]; then
+          ARGS+=(--changed-only)
+        fi
+        if [ -n "${{ inputs.base-ref }}" ]; then
+          ARGS+=(--base-ref "${{ inputs.base-ref }}")
+        fi
+        if [ "${{ inputs.strict }}" != "true" ]; then
+          ARGS+=(--high-signal)
+        fi
+        if [ "${{ inputs.github-annotations }}" = "true" ]; then
+          ARGS+=(--github-annotations)
+        fi
+        if [ "${{ inputs.git-history }}" = "true" ]; then
+          ARGS+=(--git-history)
+        fi
+        if [ "${{ inputs.federate }}" = "true" ]; then
+          ARGS+=(--federate)
         fi
         if [ -n "${{ inputs.fail-on }}" ]; then
           ARGS+=(--fail-on "${{ inputs.fail-on }}")

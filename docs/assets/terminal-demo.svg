@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="390" viewBox="0 0 880 390" role="img" aria-label="PROJECT FORGE v3.0 Terminal Verification & Auto-Fix Demo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0b1220"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="390" rx="12" fill="url(#bg)" stroke="#243247" stroke-width="1.5"/>
+  <rect width="880" height="34" rx="12" fill="#182234"/>
+  <rect y="22" width="880" height="12" fill="#182234"/>
+  <circle cx="22" cy="17" r="5.5" fill="#ef4444"/>
+  <circle cx="42" cy="17" r="5.5" fill="#f59e0b"/>
+  <circle cx="62" cy="17" r="5.5" fill="#22c55e"/>
+  <text x="440" y="21" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12">forge check . --changed-only --fix --git-history  ·  PROJECT FORGE v3.0 (MIT · 100% Offline)</text>
+
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13">
+    <text x="24" y="64" fill="#38bdf8">$ forge advisories sync --prebuilt</text>
+    <text x="24" y="84" fill="#86efac">✓ Synced 200,000+ free OSV.dev advisories into local SQLite (&lt;5ms indexed lookups)</text>
+
+    <text x="24" y="114" fill="#38bdf8">$ forge check . --changed-only --fix --git-history --github-annotations</text>
+    <text x="24" y="136" fill="#cbd5e1">Run ID:            forge-20261227T173000Z-a91f4c02</text>
+    <text x="24" y="156" fill="#f87171">::error file=src/api.py,line=42,title=PROJECT FORGE [SEC-CFG-002]::TLS verify=False disabled</text>
+    <text x="24" y="176" fill="#fb923c">::error file=tests/test_auth.py,line=18,title=PROJECT FORGE [GUARD-TEST-002]::Skip marker added in diff</text>
+    <text x="24" y="196" fill="#facc15">::warning file=.github/workflows/ci.yml,line=9,title=PROJECT FORGE [SEC-CI-002]::permissions: write-all</text>
+
+    <text x="24" y="228" fill="#a78bfa">Auto-Fix (APPLIED): 4 AST-verified fix(es) across 3 file(s)</text>
+    <text x="24" y="248" fill="#94a3b8">  • src/api.py:L42      SEC-CFG-002    verify=False  →  verify=True</text>
+    <text x="24" y="268" fill="#94a3b8">  • src/loader.py:L19   SEC-DESER-002  yaml.load(x)  →  yaml.safe_load(x)</text>
+    <text x="24" y="288" fill="#94a3b8">  • src/worker.py:L31   DIAG-ERR-001   except:       →  except Exception:</text>
+
+    <text x="24" y="318" fill="#4ade80" font-weight="700">Fix Verification:  resolved_diag=2, new_diag=0, resolved_sec=2, new_sec=0  ✓ PROVEN</text>
+
+    <text x="24" y="352" fill="#38bdf8">$ forge mcp</text>
+    <text x="24" y="372" fill="#cbd5e1">Local MCP stdio server ready → Claude Code · Cursor · Codex · Antigravity (0 cloud deps)</text>
+  </g>
+</svg>

@@ -17,6 +17,7 @@ from forge.models import (
     ExecutionLogEntry,
     RunComparison,
     RunRecord,
+    Severity,
 )
 from forge.reporting.docs_generator import generate_all_reports
 from forge.reporting.exporter import capture_tool_environment, compare_run_records
@@ -96,9 +97,50 @@ class ForgeOrchestrator:
             f"Indexed {inventory.total_files} files ({inventory.total_lines} lines), fingerprint={inventory.project_fingerprint[:16]}",
         )
 
-        # MODULE B — Automated Code Diagnostics
+        # MODULE B — Automated Code Diagnostics (+ optional PR guardrails & native tool federation)
         tracker.start("code_diagnostics")
         diagnostics = run_code_diagnostics(inventory, text_cache, config)
+
+        changed_files: set[str] | None = None
+        if config.changed_only:
+            from forge.analyzers.pr_guard import get_git_changed_files
+
+            changed_files = get_git_changed_files(resolved_path, base_ref=config.base_ref)
+            _log("code_diagnostics", f"Incremental --changed-only mode active: {len(changed_files)} modified file(s)")
+
+        if config.scan_pr_guardrails:
+            from forge.analyzers.pr_guard import scan_pr_diff_guardrails
+
+            diagnostics.extend(scan_pr_diff_guardrails(resolved_path, base_ref=config.base_ref))
+
+        federated_sec: list = []
+        if config.federate_native_tools:
+            from forge.analyzers.federation import run_federated_tools
+
+            langs = {l.language for l in inventory.languages}
+            fed_diag, fed_sec, fed_tools = run_federated_tools(resolved_path, langs)
+            existing_diag_keys = {(d.file_path, d.line_number, d.rule_id) for d in diagnostics}
+            for fd in fed_diag:
+                if (fd.file_path, fd.line_number, fd.rule_id) not in existing_diag_keys:
+                    diagnostics.append(fd)
+            federated_sec.extend(fed_sec)
+            _log("code_diagnostics", f"Native tool federation ran: {', '.join(fed_tools) or 'none detected'}")
+
+        if changed_files is not None:
+            diagnostics = [
+                d
+                for d in diagnostics
+                if d.file_path in changed_files or d.category == "test_tampering"
+            ]
+        if config.high_signal_only:
+            diagnostics = [
+                d
+                for d in diagnostics
+                if d.evidence_status == "confirmed"
+                or d.category == "test_tampering"
+                or d.severity in {Severity.CRITICAL, Severity.HIGH}
+            ]
+
         tracker.finish(
             "code_diagnostics",
             files_examined=inventory.total_files,
@@ -107,12 +149,36 @@ class ForgeOrchestrator:
         )
         _log("code_diagnostics", f"Produced {len(diagnostics)} evidence-based diagnostic findings")
 
-        # MODULE D — Security Inspection (built-in + custom SQLite OSV advisories)
+        # MODULE D — Security Inspection (built-in + fast indexed SQLite OSV advisories + optional live/git-history)
         tracker.start("security_inspection")
-        custom_advisories = self.store.list_advisories()
+        pkg_keys = [(dep.ecosystem, dep.name) for dep in inventory.dependencies]
+        custom_advisories = self.store.get_advisories_for_packages(pkg_keys)
+        if config.osv_live_lookup and inventory.dependencies:
+            try:
+                from forge.analyzers.osv_sync import query_osv_live_batch
+
+                live_recs = query_osv_live_batch(inventory.dependencies, store=self.store)
+                if live_recs:
+                    custom_advisories = self.store.get_advisories_for_packages(pkg_keys)
+            except Exception as exc:
+                _log("security_inspection", f"Opt-in OSV live lookup skipped ({exc})", level="WARNING")
+
         security_findings = run_security_inspection(
             inventory, text_cache, custom_advisories=custom_advisories
         )
+        if federated_sec:
+            security_findings.extend(federated_sec)
+        if config.scan_git_history_secrets:
+            from forge.analyzers.pr_guard import scan_git_history_secrets
+
+            security_findings.extend(scan_git_history_secrets(resolved_path))
+        if changed_files is not None:
+            security_findings = [
+                s
+                for s in security_findings
+                if s.file_path in changed_files or s.category in {"vulnerable_dependency", "git_history_secret"}
+            ]
+
         tracker.finish(
             "security_inspection",
             files_examined=inventory.total_files,
@@ -121,7 +187,7 @@ class ForgeOrchestrator:
         )
         _log(
             "security_inspection",
-            f"Produced {len(security_findings)} static security indicators / advisory matches (custom OSV advisories loaded: {len(custom_advisories)})",
+            f"Produced {len(security_findings)} static security indicators / advisory matches (indexed OSV matches loaded: {len(custom_advisories)})",
         )
 
         # MODULE C — Automated Testing Laboratory

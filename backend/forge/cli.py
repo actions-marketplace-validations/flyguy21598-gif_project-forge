@@ -1,21 +1,29 @@
-"""Command-Line Interface for PROJECT FORGE."""
+"""Command-Line Interface for PROJECT FORGE v3.0."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import uvicorn
 
 from forge import __app_name__, __version__
+from forge.analyzers.osv_sync import (
+    DEFAULT_PREBUILT_DB_URL,
+    download_prebuilt_advisory_db,
+    sync_osv_ecosystems,
+)
+from forge.analyzers.pr_guard import format_github_annotations
+from forge.analyzers.security import LOCAL_VULN_ADVISORIES, load_osv_advisories_from_path
 from forge.api.app import create_app
 from forge.config import AnalysisConfig, AppSettings, load_analysis_config
+from forge.engine.autofix import apply_autofixes
 from forge.engine.orchestrator import ForgeOrchestrator
-from datetime import datetime, timezone
-from forge.analyzers.security import LOCAL_VULN_ADVISORIES, load_osv_advisories_from_path
 from forge.logging_config import configure_logging
+from forge.mcp_server import ForgeMCPServer
 from forge.metrics.health_score import render_health_badge_svg
 from forge.models import SEVERITY_ORDER
 from forge.reporting.exporter import (
@@ -28,10 +36,38 @@ from forge.reporting.html_report import export_run_html
 from forge.storage.sqlite_store import ForgeStore
 
 
+def _add_scan_flags(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--config", type=str, default=None, help="Optional JSON analysis config path")
+    p.add_argument("--changed-only", action="store_true", help="Limit findings to git-changed files")
+    p.add_argument("--base-ref", type=str, default=None, help="Git base ref (e.g. origin/main) for diff checks")
+    p.add_argument("--pr-guard", action="store_true", help="Check git diff for deleted/skipped tests and weakened assertions")
+    p.add_argument("--git-history", action="store_true", help="Scan recent git commits for leaked secrets")
+    p.add_argument("--federate", action="store_true", help="Also run installed native tools (ruff, go vet, trivy)")
+    p.add_argument("--osv-live", action="store_true", help="Opt-in batch CVE lookup against free api.osv.dev (manifest versions only)")
+    p.add_argument("--fix", action="store_true", help="Apply safe, AST-verified deterministic auto-fixes and re-verify")
+    p.add_argument("--dry-run", action="store_true", help="Preview --fix unified diffs without modifying files")
+    p.add_argument("--github-annotations", action="store_true", help="Emit GitHub Actions inline PR annotations")
+    p.add_argument("--run-tests", action="store_true", help="Attempt to execute discovered tests")
+    p.add_argument(
+        "--confirm-test-execution",
+        action="store_true",
+        help="Explicitly confirm execution of local repository test code",
+    )
+    p.add_argument("--output-dir", type=str, default=None, help="Write reports & JSON/CSV/SARIF/HTML/SVG exports to directory")
+    p.add_argument("--sarif-out", type=str, default=None, help="Write SARIF 2.1.0 report directly to this file path")
+    p.add_argument(
+        "--fail-on",
+        choices=["critical", "high", "medium", "low"],
+        default=None,
+        help="Exit with code 2 if any diagnostic or security finding meets or exceeds this severity",
+    )
+    p.add_argument("--json", dest="print_json", action="store_true", help="Print JSON summary to stdout")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="forge",
-        description=f"{__app_name__} v{__version__} — Local-first software engineering automation platform",
+        description=f"{__app_name__} v{__version__} — Zero-noise deterministic verifier, auto-fixer & MCP server",
     )
     parser.add_argument("--version", action="version", version=f"{__app_name__} {__version__}")
     parser.add_argument("--db", type=str, default=None, help="Path to SQLite database file")
@@ -40,30 +76,28 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # serve
-    p_serve = sub.add_parser("serve", help="Launch PROJECT FORGE web dashboard and REST API")
+    # check (zero-noise developer fast path — v3.0 default)
+    p_check = sub.add_parser(
+        "check",
+        help="Fast zero-noise verification (confirmed defects, security, PR guardrails, optional --fix)",
+    )
+    p_check.add_argument("repo_path", nargs="?", default=".", help="Path to local repository directory (default: .)")
+    p_check.add_argument("--strict", action="store_true", help="Include heuristic static indicators in addition to confirmed defects")
+    _add_scan_flags(p_check)
+
+    # inspect (full inventory + 7 reports)
+    p_inspect = sub.add_parser("inspect", help="Full repository inspection, diagnostics, security & 7 Markdown reports")
+    p_inspect.add_argument("repo_path", type=str, help="Path to local repository directory")
+    p_inspect.add_argument("--high-signal", action="store_true", help="Filter out low-confidence heuristics")
+    _add_scan_flags(p_inspect)
+
+    # mcp (local Model Context Protocol stdio server)
+    sub.add_parser("mcp", help="Start local JSON-RPC 2.0 MCP server over stdio for Claude Code / Cursor / Codex")
+
+    # serve (optional web dashboard & REST API)
+    p_serve = sub.add_parser("serve", help="Launch optional PROJECT FORGE web dashboard and REST API")
     p_serve.add_argument("--host", type=str, default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
-
-    # inspect
-    p_inspect = sub.add_parser("inspect", help="Inspect a local repository")
-    p_inspect.add_argument("repo_path", type=str, help="Path to local repository directory")
-    p_inspect.add_argument("--config", type=str, default=None, help="Optional JSON analysis config path")
-    p_inspect.add_argument("--run-tests", action="store_true", help="Attempt to execute discovered tests")
-    p_inspect.add_argument(
-        "--confirm-test-execution",
-        action="store_true",
-        help="Explicitly confirm execution of local repository test code",
-    )
-    p_inspect.add_argument("--output-dir", type=str, default=None, help="Write generated reports & JSON/CSV/SARIF/SVG exports to directory")
-    p_inspect.add_argument("--sarif-out", type=str, default=None, help="Write SARIF 2.1.0 report directly to this file path")
-    p_inspect.add_argument(
-        "--fail-on",
-        choices=["critical", "high", "medium", "low"],
-        default=None,
-        help="Exit with code 2 if any diagnostic or security finding meets or exceeds this severity",
-    )
-    p_inspect.add_argument("--json", dest="print_json", action="store_true", help="Print JSON summary to stdout")
 
     # list
     p_list = sub.add_parser("list", help="List persisted analysis runs")
@@ -86,9 +120,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     # export
-    p_exp = sub.add_parser("export", help="Export a persisted run as JSON, CSV, SARIF 2.1.0, HTML, or SVG badge")
+    p_exp = sub.add_parser("export", help="Export a persisted run as JSON, CSV, SARIF 2.1.0, HTML, SVG badge, or GitHub annotations")
     p_exp.add_argument("run_id", type=str)
-    p_exp.add_argument("--format", choices=["json", "csv", "sarif", "html", "badge"], default="json")
+    p_exp.add_argument(
+        "--format",
+        choices=["json", "csv", "sarif", "html", "badge", "github-annotations"],
+        default="json",
+    )
     p_exp.add_argument(
         "--dataset",
         choices=["diagnostics", "security", "tests", "inventory", "operations"],
@@ -96,13 +134,27 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_exp.add_argument("--out", type=str, default=None, help="Output file path (prints to stdout if omitted)")
 
-    # advisories (Issue #1: offline OSV importer)
-    p_adv = sub.add_parser("advisories", help="Manage offline OSV vulnerability advisories stored in SQLite")
+    # advisories (offline 200k+ OSV CVE database management)
+    p_adv = sub.add_parser("advisories", help="Manage offline OSV vulnerability advisories stored in SQLite (200k+ CVEs)")
     adv_sub = p_adv.add_subparsers(dest="advisories_command", required=True)
     p_adv_imp = adv_sub.add_parser("import", help="Import an OSV JSON file or directory of OSV JSON files")
     p_adv_imp.add_argument("osv_path", type=str, help="Path to OSV JSON file or directory")
-    adv_sub.add_parser("list", help="List built-in and custom imported advisories")
-    adv_sub.add_parser("clear", help="Remove all custom imported advisories")
+    p_adv_sync = adv_sub.add_parser("sync", help="Sync 200,000+ free OSV.dev advisories into local SQLite for offline scans")
+    p_adv_sync.add_argument(
+        "--prebuilt",
+        action="store_true",
+        help="Download weekly prebuilt compressed SQLite advisory DB from GitHub Releases (fastest)",
+    )
+    p_adv_sync.add_argument("--url", type=str, default=DEFAULT_PREBUILT_DB_URL, help="Custom prebuilt SQLite .gz URL")
+    p_adv_sync.add_argument(
+        "--ecosystems",
+        type=str,
+        default="PyPI,npm,Go,crates.io",
+        help="Comma-separated OSV ecosystems when syncing directly from osv.dev (default: PyPI,npm,Go,crates.io)",
+    )
+    p_adv_list = adv_sub.add_parser("list", help="Show offline CVE coverage counts and sample records")
+    p_adv_list.add_argument("--limit", type=int, default=25, help="Max custom advisory rows to print")
+    adv_sub.add_parser("clear", help="Remove all synced/imported advisories")
 
     return parser
 
@@ -140,7 +192,11 @@ def _check_ci_gate(run, fail_on: str | None) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
-    configure_logging(level=args.log_level, json_format=args.json_logs)
+    # Keep MCP stdout 100% pure JSON-RPC by raising log threshold if needed
+    if args.command == "mcp":
+        configure_logging(level="ERROR", json_format=False)
+    else:
+        configure_logging(level=args.log_level, json_format=args.json_logs)
 
     settings = AppSettings(
         db_path=Path(args.db) if args.db else None,
@@ -155,6 +211,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     store = ForgeStore(settings.resolved_db_path())
+
+    if args.command == "mcp":
+        return ForgeMCPServer(store).serve_stdio()
+
     orchestrator = ForgeOrchestrator(store)
 
     if args.command == "advisories":
@@ -163,27 +223,81 @@ def main(argv: list[str] | None = None) -> int:
             count = store.upsert_advisories(records, datetime.now(timezone.utc).isoformat())
             print(f"Imported {count} offline OSV advisory record(s) into {store.db_path}")
             return 0
+        if args.advisories_command == "sync":
+            if args.prebuilt:
+                summary = download_prebuilt_advisory_db(store, url=args.url)
+            else:
+                ecos = [e.strip() for e in args.ecosystems.split(",") if e.strip()]
+                summary = sync_osv_ecosystems(store, ecosystems=ecos)
+            print(json.dumps(summary, indent=2))
+            return 0
         if args.advisories_command == "list":
-            custom = store.list_advisories()
             builtin_total = sum(len(v) for v in LOCAL_VULN_ADVISORIES.values())
+            stored_total = store.count_advisories()
             print(f"Built-in curated advisories: {builtin_total}")
-            print(f"Custom imported OSV advisories: {len(custom)}")
-            for a in custom:
-                print(f"  - [{a.ecosystem}] {a.package_name} < {a.fixed_version} ({a.advisory_id}, {a.severity.value})")
+            print(f"Custom imported OSV advisories: {stored_total}")
+            if stored_total > 0 and args.limit > 0:
+                with store._connect() as conn:
+                    rows = conn.execute(
+                        "SELECT advisory_id, ecosystem, package_name, fixed_version, severity "
+                        "FROM advisories ORDER BY ecosystem, package_name LIMIT ?",
+                        (args.limit,),
+                    ).fetchall()
+                for r in rows:
+                    print(f"  - [{r['ecosystem']}] {r['package_name']} < {r['fixed_version']} ({r['advisory_id']}, {r['severity']})")
+                if stored_total > args.limit:
+                    print(f"  ... ({stored_total - args.limit:,} more offline advisories indexed in SQLite)")
             return 0
         if args.advisories_command == "clear":
             deleted = store.clear_advisories()
             print(f"Cleared {deleted} custom imported advisory record(s).")
             return 0
 
-    if args.command == "inspect":
+    if args.command in {"inspect", "check"}:
         cfg: AnalysisConfig = load_analysis_config(args.config)
+        is_check = args.command == "check"
+        if is_check:
+            cfg.generate_reports = bool(args.output_dir)
+            cfg.high_signal_only = not bool(getattr(args, "strict", False))
+            cfg.scan_pr_guardrails = True
+            cfg.federate_native_tools = True
+        else:
+            if getattr(args, "high_signal", False):
+                cfg.high_signal_only = True
+            if args.pr_guard:
+                cfg.scan_pr_guardrails = True
+
+        if args.changed_only:
+            cfg.changed_only = True
+        if args.base_ref:
+            cfg.base_ref = args.base_ref
+        if args.git_history:
+            cfg.scan_git_history_secrets = True
+        if args.federate:
+            cfg.federate_native_tools = True
+        if args.osv_live:
+            cfg.osv_live_lookup = True
         if args.run_tests:
             cfg.run_tests = True
         if args.confirm_test_execution:
             cfg.user_confirmed_test_execution = True
 
         run = orchestrator.execute_analysis(args.repo_path, config=cfg)
+
+        fix_report = None
+        verification_cmp = None
+        if args.fix:
+            fix_report = apply_autofixes(
+                args.repo_path,
+                run,
+                dry_run=args.dry_run,
+                federate_ruff=cfg.federate_native_tools,
+            )
+            if not args.dry_run and fix_report.files_modified:
+                after_run = orchestrator.execute_analysis(args.repo_path, config=cfg)
+                verification_cmp = orchestrator.compare_runs(run.run_id, after_run.run_id)
+                run = after_run
+
         if args.output_dir:
             _write_run_outputs(run, Path(args.output_dir))
         if args.sarif_out:
@@ -191,8 +305,25 @@ def main(argv: list[str] | None = None) -> int:
             sarif_path.parent.mkdir(parents=True, exist_ok=True)
             sarif_path.write_text(export_run_sarif(run), encoding="utf-8")
 
+        if args.github_annotations:
+            ann = format_github_annotations(run, high_signal_only=cfg.high_signal_only)
+            if ann:
+                print(ann)
+
         if args.print_json:
-            print(export_run_json(run, include_report_bodies=False))
+            if fix_report is not None:
+                payload = json.loads(export_run_json(run, include_report_bodies=False))
+                payload["autofix"] = fix_report.to_dict()
+                if verification_cmp is not None:
+                    payload["autofix_verification"] = {
+                        "resolved_diagnostics": len(verification_cmp.diagnostic_delta.resolved),
+                        "new_diagnostics": len(verification_cmp.diagnostic_delta.newly_introduced),
+                        "resolved_security": len(verification_cmp.security_delta.resolved),
+                        "new_security": len(verification_cmp.security_delta.newly_introduced),
+                    }
+                print(json.dumps(payload, indent=2))
+            else:
+                print(export_run_json(run, include_report_bodies=False))
         else:
             print(f"Run ID:            {run.run_id}")
             print(f"Repository:        {run.repo_name} ({run.repo_path})")
@@ -201,6 +332,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Files / Lines:     {run.inventory.total_files} files / {run.inventory.total_lines} lines")
             print(f"Diagnostics:       {len(run.diagnostics)} findings")
             print(f"Security:          {len(run.security_findings)} findings")
+            if fix_report is not None:
+                mode = "DRY-RUN" if fix_report.dry_run else "APPLIED"
+                print(
+                    f"Auto-Fix ({mode}): {len(fix_report.fixes_applied)} fix(es) across {len(fix_report.files_modified)} file(s)"
+                )
+                if fix_report.dry_run:
+                    for fp, diff in fix_report.unified_diffs.items():
+                        print(diff, end="")
+                elif verification_cmp is not None:
+                    print(
+                        f"Fix Verification:  resolved_diag={len(verification_cmp.diagnostic_delta.resolved)}, "
+                        f"new_diag={len(verification_cmp.diagnostic_delta.newly_introduced)}, "
+                        f"resolved_sec={len(verification_cmp.security_delta.resolved)}, "
+                        f"new_sec={len(verification_cmp.security_delta.newly_introduced)}"
+                    )
             if run.test_result.executed:
                 print(
                     f"Tests Executed:    {run.test_result.passed} passed, {run.test_result.failed} failed, "
@@ -283,6 +429,8 @@ def main(argv: list[str] | None = None) -> int:
             output = export_run_html(run)
         elif args.format == "badge":
             output = render_health_badge_svg(run.health_score)
+        elif args.format == "github-annotations":
+            output = format_github_annotations(run)
         else:
             output = export_run_csv(run, dataset=args.dataset)
         if args.out:

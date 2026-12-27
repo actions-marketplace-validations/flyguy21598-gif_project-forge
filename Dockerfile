@@ -16,7 +16,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     FORGE_PORT=8765 \
     FORGE_DATA_DIR=/data
 
-RUN useradd --create-home --shell /bin/bash forgeuser && mkdir -p /data /repos && chown -R forgeuser:forgeuser /data /app
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /bin/bash forgeuser && mkdir -p /data /repos && chown -R forgeuser:forgeuser /data /app
 
 COPY pyproject.toml requirements.txt requirements-dev.txt README.md LICENSE ./
 COPY backend/ ./backend/

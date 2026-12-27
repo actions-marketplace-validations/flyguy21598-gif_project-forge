@@ -273,38 +273,30 @@ LOCAL_VULN_ADVISORIES: dict[tuple[str, str], list[tuple[str, str, Severity, str]
     ],
 }
 
-# Patterns for API key / token detection (constructed via concatenation to avoid self-matching)
+# Gitleaks-grade provider API key, token, and private key detectors (concatenated to avoid self-matching)
 API_KEY_PATTERNS: list[tuple[str, str, re.Pattern[str], Severity]] = [
-    (
-        "AWS Access Key ID",
-        "CWE-798",
-        re.compile(r"\b(AK" + r"IA[0-9A-Z]{16})\b"),
-        Severity.CRITICAL,
-    ),
-    (
-        "GitHub Personal Access Token",
-        "CWE-798",
-        re.compile(r"\b(gh" + r"p_[A-Za-z0-9]{20,})\b"),
-        Severity.CRITICAL,
-    ),
-    (
-        "OpenAI / Stripe-style Secret Key",
-        "CWE-798",
-        re.compile(r"\b(sk" + r"-(?:live|test|proj)?[A-Za-z0-9_-]{20,})\b"),
-        Severity.CRITICAL,
-    ),
-    (
-        "Google API Key",
-        "CWE-798",
-        re.compile(r"\b(AI" + r"za[0-9A-Za-z\-_]{30,})\b"),
-        Severity.HIGH,
-    ),
-    (
-        "Private Key Material Header",
-        "CWE-321",
-        re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"),
-        Severity.CRITICAL,
-    ),
+    ("AWS Access Key ID", "CWE-798", re.compile(r"\b((?:AK" + r"IA|AS" + r"IA|AB" + r"IA|AC" + r"CA)[0-9A-Z]{16})\b"), Severity.CRITICAL),
+    ("GitHub Personal Access Token", "CWE-798", re.compile(r"\b(gh" + r"[pousr]_[A-Za-z0-9]{20,})\b"), Severity.CRITICAL),
+    ("GitHub Fine-Grained PAT", "CWE-798", re.compile(r"\b(github_" + r"pat_[A-Za-z0-9_]{30,})\b"), Severity.CRITICAL),
+    ("GitLab Personal Access Token", "CWE-798", re.compile(r"\b(gl" + r"pat-[A-Za-z0-9_\-]{20,})\b"), Severity.CRITICAL),
+    ("OpenAI / Stripe Secret Key", "CWE-798", re.compile(r"\b(sk" + r"-(?:live|test|proj|ant-api03-)?[A-Za-z0-9_\-]{20,})\b"), Severity.CRITICAL),
+    ("Stripe Restricted Key", "CWE-798", re.compile(r"\b(rk" + r"_(?:live|test)_[A-Za-z0-9]{20,})\b"), Severity.CRITICAL),
+    ("Google / GCP API Key", "CWE-798", re.compile(r"\b(AI" + r"za[0-9A-Za-z\-_]{30,})\b"), Severity.HIGH),
+    ("Slack Bot / User Token", "CWE-798", re.compile(r"\b(xo" + r"x[baprs]-[0-9A-Za-z\-]{18,})\b"), Severity.CRITICAL),
+    ("Slack Incoming Webhook URL", "CWE-798", re.compile(r"(https://hooks\.slack\.com/ser" + r"vices/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+)"), Severity.HIGH),
+    ("Twilio API Key", "CWE-798", re.compile(r"\b(SK" + r"[0-9a-fA-F]{32})\b"), Severity.HIGH),
+    ("SendGrid API Key", "CWE-798", re.compile(r"\b(SG" + r"\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,})\b"), Severity.CRITICAL),
+    ("Mailgun API Key", "CWE-798", re.compile(r"\b(key" + r"-[0-9a-fA-F]{32})\b"), Severity.HIGH),
+    ("npm Access Token", "CWE-798", re.compile(r"\b(npm" + r"_[A-Za-z0-9]{30,})\b"), Severity.CRITICAL),
+    ("PyPI Upload Token", "CWE-798", re.compile(r"\b(pypi" + r"-AgEIcHlwaS5vcmc[A-Za-z0-9_\-]{30,})\b"), Severity.CRITICAL),
+    ("HuggingFace Access Token", "CWE-798", re.compile(r"\b(hf" + r"_[A-Za-z0-9]{28,})\b"), Severity.CRITICAL),
+    ("DigitalOcean Personal Token", "CWE-798", re.compile(r"\b(dop" + r"_v1_[0-9a-f]{64})\b"), Severity.CRITICAL),
+    ("Linear API Key", "CWE-798", re.compile(r"\b(lin" + r"_api_[A-Za-z0-9]{30,})\b"), Severity.HIGH),
+    ("Discord Webhook URL", "CWE-798", re.compile(r"(https://discord(?:app)?\.com/api/web" + r"hooks/[0-9]+/[A-Za-z0-9_\-]+)"), Severity.HIGH),
+    ("Telegram Bot Token", "CWE-798", re.compile(r"\b([0-9]{8,10}:AA" + r"[A-Za-z0-9_\-]{30,})\b"), Severity.HIGH),
+    ("Cloudflare / HashiCorp Vault Token", "CWE-798", re.compile(r"\b(hv" + r"s\.[A-Za-z0-9_\-]{20,})\b"), Severity.CRITICAL),
+    ("Database Connection String With Credentials", "CWE-798", re.compile(r"\b((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^:\s/\"']+:[^@\s/\"']{6,}@[^\s\"']+)"), Severity.CRITICAL),
+    ("Private Key Material Header", "CWE-321", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----"), Severity.CRITICAL),
 ]
 
 HARDCODED_CRED_ASSIGN_RE = re.compile(
@@ -511,7 +503,7 @@ def _check_text_patterns(
     if file_path.endswith("forge/analyzers/security.py"):
         return findings
 
-    is_doc = file_path.lower().endswith((".md", ".rst", ".txt"))
+    is_doc = file_path.lower().endswith((".md", ".rst", ".txt", ".svg"))
 
     for lineno, line in enumerate(lines, start=1):
         stripped = line.strip()
@@ -1050,8 +1042,11 @@ def run_security_inspection(
     custom_advisories: list[AdvisoryRecord] | None = None,
 ) -> list[SecurityFinding]:
     """Execute MODULE D Static Security Inspection and return sorted findings."""
+    from forge.analyzers.pr_guard import scan_ci_workflow_security
+
     findings: list[SecurityFinding] = []
     findings.extend(_check_dependency_advisories(inventory, custom_advisories=custom_advisories))
+    findings.extend(scan_ci_workflow_security(inventory, text_cache))
 
     for f in inventory.files:
         if f.is_binary:

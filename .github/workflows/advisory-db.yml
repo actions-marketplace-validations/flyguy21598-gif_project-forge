@@ -1,0 +1,67 @@
+name: Build & Publish Offline OSV Advisory DB
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-advisory-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PROJECT FORGE
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt
+          python3 -m pip install --no-deps .
+
+      - name: Build compressed SQLite advisory DB from free OSV.dev feeds
+        run: |
+          python3 - <<'PY'
+          import json
+          from forge.analyzers.osv_sync import build_standalone_advisory_db
+
+          ecosystems = [
+              "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
+              "NuGet", "Packagist", "GitHub Actions", "Debian", "Alpine",
+              "Ubuntu", "Red Hat", "Android", "Linux", "OSS-Fuzz",
+          ]
+          summary = build_standalone_advisory_db(
+              "dist/forge-advisories.sqlite.gz",
+              ecosystems=ecosystems,
+          )
+          print(json.dumps(summary, indent=2))
+          with open("dist/advisory-db-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(summary, f, indent=2)
+          PY
+
+      - name: Publish rolling advisory-db GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TOTAL=$(python3 -c 'import json; print(f"{json.load(open(\"dist/advisory-db-manifest.json\"))[\"total_advisories\"]:,}")')
+          NOTES="Automated weekly offline vulnerability database built from 100% free open-source [OSV.dev](https://osv.dev/) (CC-BY-4.0) bulk feeds.
+
+          - **Total Indexed Advisories:** ${TOTAL}
+          - **Install Locally (1-Command Offline Sync):** \`forge advisories sync --prebuilt\`
+          - **Zero Cloud During Scans:** Once synced, all lookups run locally in SQLite in <5ms."
+
+          if gh release view advisory-db >/dev/null 2>&1; then
+            gh release edit advisory-db --title "Offline OSV Advisory DB (${TOTAL} Advisories)" --notes "$NOTES"
+            gh release upload advisory-db dist/forge-advisories.sqlite.gz dist/advisory-db-manifest.json --clobber
+          else
+            gh release create advisory-db dist/forge-advisories.sqlite.gz dist/advisory-db-manifest.json \
+              --title "Offline OSV Advisory DB (${TOTAL} Advisories)" \
+              --notes "$NOTES"
+          fi
